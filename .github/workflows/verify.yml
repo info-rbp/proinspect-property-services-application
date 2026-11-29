@@ -1,7 +1,7 @@
 name: Node and Cloud Run container verification
 on:
   push:
-    branches: [main, migration/google-cloud-run]
+    branches: [main, migration/google-cloud-run, fix/production-v2-publication]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -36,7 +36,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/api/health && break; sleep 1; done
           MARKETING_V2_EXTERNAL=1 pnpm test:marketing-v2
           docker stop marketing-ci
-      - name: Container production publication gate
+      - name: Container production full sitemap and operational safety acceptance
         run: |
           docker run -d --rm --name marketing-prod-ci -p 127.0.0.1:5174:8080 -e APP_ENV=production -e APP_ORIGIN=https://proinspect.systems -e BUILD_SHA="$GITHUB_SHA" proinspect-marketing:ci
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/api/health && break; sleep 1; done

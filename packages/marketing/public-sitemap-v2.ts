@@ -1,6 +1,6 @@
 /** V2 sitemap transcribed from owner-supplied ProInspect Rebuild - V.2 - Site Map.
  * sourceRef preserves erroneous Forms and Notices numbering; corrected ref is unique.
- * Review pages are NOT approved catalogue offerings or operational entitlements.
+ * Editorial records (mode 'review', retained for provenance) are public information, not approved catalogue offerings or operational entitlements.
  */
 export type PageType = 'PT01'|'PT02-A'|'PT02-B'|'PT02-C'|'PT03-A'|'PT03-B'|'PT03-C'|'PT04-A'|'PT04-B'|'PT05-A'|'PT05-B'|'PT05-C'|'PT06-A'|'PT06-B'|'PT06-C'|'PT07-A'|'PT07-B';
 export type V2Page = {ref:string;sourceRef?:string;parent:string|null;title:string;type:PageType;path:string;href:string;mode:'existing'|'alias'|'review'};
@@ -29,8 +29,8 @@ export const V2_PAGES: readonly V2Page[] = [
     "type": "PT06-A",
     "parent": "2",
     "path": "/residential/proinspect-residential-offering",
-    "href": "/residential-property-support",
-    "mode": "existing"
+    "href": "/residential/proinspect-residential-offering",
+    "mode": "review"
   },
   {
     "ref": "2.2",

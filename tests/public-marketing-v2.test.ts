@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { V2_PAGES,V2_ALIASES,V2_PRIMARY,v2ByRef,v2ReviewPath } from '../packages/marketing/public-sitemap-v2.ts';
 import { V2_EDITORIAL } from '../packages/marketing/v2-editorial.ts';
-test('V2 register has unique ids and routes, and every draft has relevant structured content',()=>{
+test('V2 register has unique ids and routes, and every editorial page has relevant structured content',()=>{
  assert.equal(V2_PAGES.length,271);
  assert.equal(new Set(V2_PAGES.map(p=>p.ref)).size,V2_PAGES.length);
  assert.equal(new Set(V2_PAGES.map(p=>p.path)).size,V2_PAGES.length);
@@ -12,7 +12,7 @@ test('V2 register has unique ids and routes, and every draft has relevant struct
   if(page.mode==='alias')assert.ok(V2_PAGES.some(p=>p.path===page.href&&p.mode==='review'),page.ref);
  }
  const review=V2_PAGES.filter(p=>p.mode==='review');
- assert.equal(review.length,207);
+ assert.equal(review.length,208);
  assert.deepEqual(Object.keys(V2_EDITORIAL).sort(),review.map(p=>p.ref).sort());
  assert.equal(new Set(review.map(p=>V2_EDITORIAL[p.ref].lead)).size,review.length);
  for(const p of review){
@@ -23,4 +23,10 @@ test('V2 register has unique ids and routes, and every draft has relevant struct
  assert.equal(v2ByRef('12')?.href,'/contact');
  assert.ok(V2_PRIMARY.every(p=>p.type.startsWith('PT02')));
  assert.ok(V2_ALIASES.every(p=>p.path!==p.href));
+});
+
+test('residential offering has its own canonical page and all header items remain top-level',()=>{
+ const p=v2ByRef('2.1')!;assert.equal(p.href,p.path);assert.equal(p.mode,'review');
+ assert.equal(V2_PRIMARY.length,10);assert.deepEqual(V2_PRIMARY.map(p=>p.ref),['2','3','4','5','6','7','8','9','10','11']);
+ assert.equal(V2_ALIASES.length,51);
 });

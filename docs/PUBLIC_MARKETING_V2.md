@@ -19,3 +19,7 @@ Run pnpm typecheck, pnpm --filter @proinspect/marketing build, existing domain a
 - The independent read-only listing detail uses the existing residential listing feed, an allowlisted response projection and approved cover-photo proxy. Inspection/application workflows and complete gallery remain on the operational platform, not in this Worker. Commercial and other listing filters remain discovery filters, with no activation of restricted markets.
 - General imagery is illustrative; named modular designs need verified supplier model packs, floor plans, measurements, imagery and prices. The new subscription and Co-Working concepts need commercial and operational approval; no new service catalogue entries or billing products are created.
 - New review pages are still blocked in production; preview routing, content, links and visual presentation require acceptance. Configuration uses non-routable placeholders for separate origins until deployment is authorised.
+
+## Superseding owner instruction — 29 November 2026
+
+All V2 informational pages and registered redirects are public in production; the review classification is content provenance only, not a publication gate. See [production acceptance](PRODUCTION_V2_PUBLICATION.md). The header has no dropdowns. This supersedes historical review-only routing instructions above; existing service availability, legal, financial and operational restrictions remain intact.

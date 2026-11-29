@@ -17,7 +17,7 @@ The application is a Node.js 22.22.x Linux amd64 container. React Router server 
 | PORT / NODE_ENV | 8080 / production | 8080 / production |
 | Secret versions | None mounted | None mounted until separately approved |
 
-The canonical business domain remains defined once in packages/marketing/site-origin.ts. Candidate hosts are non-indexed, and review pages are blocked when APP_ENV=production even if the service is private. The public-domain launch needs an explicit index policy and publication decision. A missing or invalid APP_ENV fails startup. Never use local mode in Cloud Run.
+The canonical business domain remains defined once in packages/marketing/site-origin.ts. Candidate hosts are non-indexed. All registered editorial pages are readable in production; publishing information does not enable operational transactions. The public-domain launch needs an explicit index policy and publication decision. A missing or invalid APP_ENV fails startup. Never use local mode in Cloud Run.
 
 ## 2. Prepare Google Cloud projects and identities
 
@@ -41,10 +41,10 @@ No service-account JSON key. Use OIDC short-lived credentials. Check project and
 ## 3. Deployment procedure
 
 1. Merge reviewed source only after exact Node and container acceptance and infrastructure validation. The historical write-enabled import workflow is retired; the original source remains in the import manifest.
-2. Dispatch GitHub Actions **Google Cloud marketing release** on main with target staging. Approval-controlled workflow builds Linux amd64 image, tests local staging and production restrictions, pushes an immutable source/run tag, resolves digest, and deploys private proinspect-marketing-staging. The CI-only loopback proxy obtains a short-lived ID token scoped to the exact service and never exposes it to the browser or cross-origin requests. Hosted acceptance includes all new routes, redirects, representative visuals, assets, noindex, and private APIs. Unauthenticated health must return 401 or 403.
+2. Dispatch GitHub Actions **Google Cloud marketing release** on main with target staging. Approval-controlled workflow builds Linux amd64 image, tests local staging and production coverage and operational restrictions, pushes an immutable source/run tag, resolves digest, and deploys private proinspect-marketing-staging. The CI-only loopback proxy obtains a short-lived ID token scoped to the exact service and never exposes it to the browser or cross-origin requests. Hosted acceptance includes all new routes, redirects, representative visuals, assets, noindex, and private APIs. Unauthenticated health must return 401 or 403.
 3. Verify staging evidence artifact, review screenshots/content, check actual backend read-only connectivity with test data and record exact SHA and digest. No live contact submission in staging.
 4. Dispatch target production with the successful staging run ID for the same main SHA. The workflow validates evidence and deploys the same digest as a private production candidate, restricted ingress. Existing production candidate revisions receive no new traffic. The first private service necessarily has an internal revision; it is not a public launch. The workflow refuses an already-public service, so it cannot silently replace an active production website. No public IAM or domain changes.
-5. Independently test the production candidate through an approved internal runner or dedicated private ingress. Validate identity, revision, health, production draft rejection, actual backend/API contract, security headers, browser assets, contact disabled and logs. The hosted staging acceptance does not substitute for production candidate acceptance. Do not authorize live traffic merely because the candidate is Ready.
+5. Independently test the production candidate through an approved internal runner or dedicated private ingress. Validate identity, revision, health, complete production sitemap coverage and transactional rejection, actual backend/API contract, security headers, browser assets, contact disabled and logs. The hosted staging acceptance does not substitute for production candidate acceptance. Do not authorize live traffic merely because the candidate is Ready.
 6. Before launch, confirm content approvals, exact operational host and its endpoint/credential policies, legal documents, actual contact process, support and rollback owner, approved production domain/HTTPS load balancer/serverless NEG, approved IAM and security policy. Enable contact/indexing only on a separately reviewed and tested candidate. Configure domain only after acceptance. Public activation needs explicit approval and a separate controlled release policy; this initial workflow does not promote traffic or enable unauthenticated invocation.
 
 ## 4. Enquiry and public data integration
@@ -65,3 +65,7 @@ Record project, region, revision, image digest, source, approvals, environment c
 - Ingress: https://cloud.google.com/run/docs/securing/ingress
 - Load balancer headers: https://cloud.google.com/load-balancing/docs/https
 - Secrets: https://cloud.google.com/run/docs/configuring/services/secrets
+
+## Superseding production publication decision
+
+The owner has authorised all V2 marketing information to be reachable in production. Earlier instructions to block editorial routes are superseded by docs/PRODUCTION_V2_PUBLICATION.md. The existing Cloud Run source-deployment service can continue using APP_ENV=production and its current origin. Do not enable enquiries or indexing by changing the production mode alone. BUILD_SHA must reflect the actual deployed source, not an earlier revision.

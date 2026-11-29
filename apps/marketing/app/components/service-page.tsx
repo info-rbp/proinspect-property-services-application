@@ -179,7 +179,7 @@ export function SubscriptionFeature({
         </div>
       )}
       <p>
-        Creating an account does not activate a paid subscription. Scope, availability and terms
+        Making an enquiry does not activate a paid subscription. Scope, availability and terms
         must be agreed before any paid arrangement begins.
       </p>
       <Link className="button secondary" to="/subscriptions">

@@ -28,7 +28,7 @@ const questions: [string, string][] = [
   ],
   [
     'How do I book a service?',
-    'Create a free account, add an authorised property and choose an eligible service. Available appointments can be selected where booking is enabled; other requests require a confirmed scope or quotation.',
+    'Contact Us about the property and the service you require. We will confirm the appropriate scope, availability, price and booking pathway before work proceeds.',
   ],
 ];
 export function ResidentialLanding() {

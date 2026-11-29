@@ -7,6 +7,7 @@ export function editorialFor(page:V2Page):V2Editorial|undefined {
  return V2_EDITORIAL[page.ref] ?? V2_EDITORIAL[V2_PAGES.find(p=>p.mode==='review'&&p.path===page.href)?.ref??''];
 }
 export const V2_RESOURCE_LINKS: Record<string,string[]> = {
+ '2.1':['2.2','2.3','2.4','2.5','2.6','2.11'],
  '4.2.3':['4.2.1','4.2.4','4.4.1','4.8.4'],
  '4.2.5':['4.2.2','4.6.1','4.6.1.1','4.6.1.5'],
  '4.5.2':['4.3','4.6.2','4.8.3'],
