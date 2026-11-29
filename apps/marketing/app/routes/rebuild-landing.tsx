@@ -48,7 +48,7 @@ const landings: Record<string, Landing> = {
     heading: 'Modular information and enquiries.',
     note: 'The detailed Modular offering and its service boundaries are yet to be specified. No new service, pricing or booking availability is represented on this page.',
     resources: [
-      { title: 'Discuss your requirements', description: 'Contact ProInspect to discuss your requirements while the detailed Modular information is being prepared.', href: '/contact', action: 'Contact ProInspect' },
+      { title: 'Discuss your requirements', description: 'Explore the Modular design information or contact ProInspect to discuss your requirements.', href: '/contact', action: 'Contact ProInspect' },
       { title: 'Existing property services', description: 'Explore the existing service information in the meantime.', href: '/services', action: 'Explore services' },
     ],
   },
@@ -61,7 +61,7 @@ const landings: Record<string, Landing> = {
     note: 'Construction service scopes and availability are being reviewed. Contact ProInspect to discuss your project. Construction bookings and paid services are not currently available through this page.',
     resources: [
       { title: 'Project requirements', description: 'Tell us about your construction project, its stage and the support you would like to discuss.', href: '/contact', action: 'Contact ProInspect' },
-      { title: 'Existing property services', description: 'Explore existing property service information while the Construction offering is being developed.', href: '/services', action: 'Explore services' },
+      { title: 'Existing property services', description: 'Explore property service information and discuss your project requirements.', href: '/services', action: 'Explore services' },
     ],
   },
   subscriptions: {

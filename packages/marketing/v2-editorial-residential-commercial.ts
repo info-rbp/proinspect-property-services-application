@@ -1,6 +1,13 @@
 import type { V2Editorial } from './v2-editorial-types';
 /** Draft editorial copy for Residential and Commercial V2 pages; no operational activation. */
 export const RESIDENTIAL_COMMERCIAL_EDITORIAL: Record<string,V2Editorial> = {
+  "2.1": {
+    "lead": "ProInspect supports residential property owners and property management agencies with practical attendance, inspections, leasing assistance and ongoing property care, tailored to the responsibilities agreed for each property.",
+    "activities": ["Choose individual inspections, access or maintenance support for a specific property need", "Explore leasing, tenancy documentation and vacate guidance with decisions retained by the responsible landlord or agency", "Discuss ongoing property support and available subscription arrangements separately from individual services"],
+    "outcome": "A clear understanding of the residential service areas, the responsible parties and the appropriate pathway to discuss a property instruction.",
+    "prepare": "Tell us the property location, your role and the tasks you would like help with; do not include access codes or private tenant information.",
+    "boundary": "Each service requires an agreed scope, lawful access, confirmed availability and fees. This information does not establish a management agreement, subscription or booking."
+  },
   "2.2.3": {
     "lead": "Know exactly what is supplied with your rental property. An inventory record connects nominated furniture, appliances and other items to their location and visible condition.",
     "activities": [

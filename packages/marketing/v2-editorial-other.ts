@@ -461,7 +461,7 @@ export const OTHER_V2_EDITORIAL: Record<string,V2Editorial> = {
     ],
     "outcome": "A request for a discovery discussion, not a confirmed appointment.",
     "prepare": "Prepare general property information and preferred contact details.",
-    "boundary": "The existing enquiry channel must confirm receipt and any appointment; no booking is made on this preview."
+    "boundary": "The existing enquiry channel must confirm receipt and any appointment; no appointment is confirmed until accepted."
   },
   "5.1": {
     "lead": "Find the maintenance approach that fits your property, from reported issues and attendance to approved repairs, documented completion and ongoing care.",
@@ -791,7 +791,7 @@ export const OTHER_V2_EDITORIAL: Record<string,V2Editorial> = {
     ],
     "outcome": "A clear route to the responsible party or approved support process.",
     "prepare": "Prepare the property reference and general request details.",
-    "boundary": "This preview does not submit a private request; urgent issues must go through the responsible urgent-assistance process."
+    "boundary": "This information does not submit a private request; urgent issues must go through the responsible urgent-assistance process."
   },
   "9.3": {
     "lead": "Register for an advertised inspection through the actual property listing when the responsible representative has made a session available.",

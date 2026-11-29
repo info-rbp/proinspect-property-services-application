@@ -24,9 +24,11 @@ export function loader({request,context}:LoaderFunctionArgs) {
   'vacate':'I would like to discuss vacate support and outgoing property inspection arrangements.',
   'bond':'I would like to discuss bond-related records and administrative support.',
   'bond-disputes':'I would like to discuss the factual records needed for a bond-related enquiry.',
+  'discovery-call':'I would like to request a discovery call about my property requirements.',
+  'co-space-discovery-call':'I would like to request a Co-Space discovery call to discuss the suitability of my property.',
   'co-living':'I own or represent a residential property and would like to discuss a Co-Living suitability assessment, potential furnishing and the proposed operating arrangement.'
  };
- const initialMessage=topics[requestedTopic]??(requestedTopic?'I would like to discuss '+requestedTopic.slice(0,150)+'.':'');
+ const initialMessage=(Object.prototype.hasOwnProperty.call(topics,requestedTopic)?topics[requestedTopic]:undefined)??(requestedTopic?'I would like to discuss '+requestedTopic.slice(0,150)+'.':'');
  return data({requestKey:crypto.randomUUID(),serviceId:SERVICES.some(s=>s.id===requested)?requested:'',initialMessage,
  requestedTopic,siteKey:env.MARKETING_TURNSTILE_SITE_KEY,ready:Boolean(env.ENQUIRY_ENABLED==='true'&&clientIp&&env.ENQUIRY_GATEWAY_SECRET&&(env.APP_ENV==='local'||env.MARKETING_TURNSTILE_SITE_KEY)&&env.PLATFORM_ORIGIN),local:env.APP_ENV==='local'},
  {headers:{'Cache-Control':'no-store'}});
@@ -69,12 +71,12 @@ export default function Contact() {
  const field=(name:string)=>({'aria-invalid':!!result?.fields?.[name],'aria-describedby':result?.fields?.[name]?`${name}-error`:undefined});
  const error=(name:string)=>result?.fields?.[name]?.length?<p className="error-text" id={`${name}-error`}>{result.fields[name].join(' ')}</p>:null;
  return <>
-  <EditorialHero eyebrow="Contact" title="Let’s talk about your property." intro="Need an inspection, maintenance support or help with a Residential property? Tell us what you need and we will confirm the appropriate next step." image="maintenance" />
+  <EditorialHero eyebrow="Contact" title="Let’s talk about your property." intro="Tell us about your residential or commercial property, shared space, project or service enquiry. We will confirm the appropriate next step." image="maintenance" />
   <section className="section mkt-section mkt-contact-section"><div className="site-container contact-grid mkt-contact-grid">
    <article className="panel mkt-contact-form-panel">
     {result?.reference?<div role="status" className="stack"><h2>Your enquiry has been received.</h2><p>Reference <strong>{result.reference}</strong></p><p>ProInspect will review your requirements and contact you using the details supplied. This is not a confirmed booking or an account registration.</p><Link className="button" to="/services">Explore services</Link></div>:<>
     <p className="eyebrow">Start a conversation</p><h2>How can we help?</h2><p>Share a little about the property and the support you need.</p><p className="small">Use general property information only. Do not include keys, access codes, confidential evidence or sensitive tenant information.</p>
-    {!settings.ready&&<p role="status">The enquiry service is not configured in this environment. Use synthetic information for repository testing.</p>}
+    {!settings.ready?<div className="stack" data-enquiry-channel="email"><p role="status">Contact us by email while online enquiry submission is being connected. Your email application will open; nothing is sent automatically.</p><a className="button" href={'mailto:info@proinspect.systems?subject='+encodeURIComponent(settings.requestedTopic==='discovery-call'?'Discovery call request':settings.requestedTopic==='co-space-discovery-call'?'Co-Space discovery call request':'Property enquiry')+'&body='+encodeURIComponent(settings.initialMessage)}>{settings.requestedTopic.includes('discovery-call')?'Email a discovery call request':'Email ProInspect'}</a><p className="small">Include your name, preferred contact details, general location and a brief description. Do not send confidential tenancy records or access details.</p></div>:
     <Form method="post" reloadDocument className="form" aria-label="Property enquiry">
       <input type="hidden" name="requestKey" value={requestKey}/>
       <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
@@ -90,7 +92,7 @@ export default function Contact() {
       <Turnstile key={result?.attempt||'initial'} siteKey={settings.siteKey} action="enquiry"/>
       {result?.error&&<div className="notice warning" role="alert">{result.error}</div>}
       <button className="button" disabled={pending||!settings.ready}>{pending?'Sending enquiry...':'Send enquiry'}</button>
-    </Form></>}
+    </Form>}</>}
    </article>
    <aside className="stack mkt-contact-sidebar">
     <section className="panel mkt-contact-support-panel pi-contact-direct"><p className="eyebrow">Get in touch</p><h2>A better starting point for property support.</h2><p>ProInspect Property Services Pty Ltd<br/>ABN 52 703 550 609 · ACN 703 550 609</p><a className="pi-inline-link" href="mailto:info@proinspect.systems">info@proinspect.systems <span aria-hidden="true">↗</span></a><p className="small">Scheduled services across approved Perth and Peel suburb/postcode combinations. Other WA locations by request. Scope, access and appointment availability are confirmed before work proceeds.</p></section>

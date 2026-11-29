@@ -2,8 +2,8 @@ import { useLocation } from 'react-router';
 import { V2_PAGES, V2_PRIMARY, v2Children } from '../../../../packages/marketing/public-sitemap-v2';
 import { editorialFor } from '../../../../packages/marketing/v2-editorial';
 import { ServiceSection, ServiceTiles } from './service-page';
-import type { BrandImageKey } from './brand-image';
-const images:Record<string,BrandImageKey>={'2':'residential','3':'commercial','4':'co-living','5':'maintenance','6':'construction','7':'modular','8':'leasing','9':'leasing','10':'subscription-care','11':'innovation'};
+import type { ServiceIconName } from './service-page';
+const icons:Record<string,ServiceIconName>={'PT05-A':'tools','PT05-B':'calendar','PT05-C':'building','PT06-C':'report','PT07-A':'message','PT07-B':'home','PT03-B':'home','PT06-B':'calendar','PT04-A':'tools','PT04-B':'building','PT02-A':'building','PT03-C':'report'};
 const descriptions:Record<string,string>={
  '2.2':'Explore incoming, routine, follow-up and outgoing inspection records.',
  '2.3':'Explore advertised inspections, private viewings, photography and marketing support.',
@@ -37,6 +37,6 @@ export function V2LandingLinks({placement}:{placement:'after-hero'|'after-conten
  const children=v2Children(page.ref);
  if(!children.length)return null;
  return <div data-sitemap-section={page.ref}><ServiceSection id={'section-'+page.ref.replaceAll('.','-')} eyebrow={page.title} title={'Explore '+page.title} neutral>
- <ServiceTiles items={children.map(p=>({title:p.title,copy:editorialFor(p)?.lead??descriptions[p.ref]??('Find guidance about '+p.title.toLowerCase()+' and the relevant next steps.'),href:p.href,action:'Explore '+p.title,...(primary?{image:images[p.ref.split('.')[0]]}:{} )}))}/>
+ <ServiceTiles items={children.map(p=>({title:p.title,copy:editorialFor(p)?.lead??descriptions[p.ref]??('Find guidance about '+p.title.toLowerCase()+' and the relevant next steps.'),href:p.href,action:'Explore '+p.title,icon:icons[p.type]??'report'}))}/>
  </ServiceSection></div>;
 }
