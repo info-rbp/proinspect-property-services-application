@@ -1,0 +1,3 @@
+project_id  = "replace-with-production-project-id"
+environment = "production"
+region      = "australia-southeast1"

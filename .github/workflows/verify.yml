@@ -56,3 +56,16 @@ jobs:
           retention-days: 14
       - if: always()
         run: docker rm -f marketing-ci marketing-prod-ci 2>/dev/null || true
+  infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.11.4'
+      - run: terraform -chdir=infra/terraform init -backend=false
+      - run: terraform -chdir=infra/terraform validate
+      - run: bash -n scripts/deploy/cloud-run.sh

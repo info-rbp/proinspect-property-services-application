@@ -1,0 +1,171 @@
+name: Google Cloud marketing release
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Private staging or private production candidate (no public cutover)"
+        type: choice
+        options: [staging, production]
+        required: true
+      staging_run_id:
+        description: "Successful staging release workflow run ID; required for production"
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: cloud-run-${{ inputs.target }}
+  cancel-in-progress: false
+jobs:
+  staging:
+    if: github.repository == 'info-rbp/proinspect-property-services-application' && github.ref == 'refs/heads/main' && inputs.target == 'staging'
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      GCP_ARTIFACT_REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
+      APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+      PLATFORM_ORIGIN: ${{ vars.PLATFORM_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Build immutable release image and accept both modes before authentication
+        run: |
+          docker build --platform linux/amd64 -t proinspect-marketing:release .
+          docker run -d --rm --name marketing-release -p 127.0.0.1:5174:8080 -e APP_ENV=staging -e APP_ORIGIN=https://staging.example.com -e BUILD_SHA="$GITHUB_SHA" proinspect-marketing:release
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/api/health && break; sleep 1; done
+          MARKETING_V2_EXTERNAL=1 pnpm test:marketing-v2
+          docker stop marketing-release
+          docker run -d --rm --name marketing-prod-release -p 127.0.0.1:5174:8080 -e APP_ENV=production -e APP_ORIGIN=https://proinspect.systems -e BUILD_SHA="$GITHUB_SHA" proinspect-marketing:release
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/api/health && break; sleep 1; done
+          MARKETING_V2_EXTERNAL=1 MARKETING_V2_PRODUCTION=1 pnpm test:marketing-v2
+          docker stop marketing-prod-release
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - id: image
+        name: Push exact source image and resolve immutable digest
+        run: |
+          [[ "$GCP_PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]]
+          [[ "$GCP_ARTIFACT_REPOSITORY" == proinspect-marketing ]]
+          registry=australia-southeast1-docker.pkg.dev
+          image="$registry/$GCP_PROJECT_ID/$GCP_ARTIFACT_REPOSITORY/proinspect-marketing"
+          tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gcloud auth configure-docker "$registry" --quiet
+          docker tag proinspect-marketing:release "$image:$tag"
+          docker push "$image:$tag"
+          digest="$(gcloud artifacts docker images describe "$image:$tag" --project="$GCP_PROJECT_ID" --format='value(image_summary.digest)')"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf 'ref=%s@%s\n' "$image" "$digest" >> "$GITHUB_OUTPUT"
+      - id: deploy
+        name: Deploy private staging service
+        env:
+          IMAGE_REF: ${{ steps.image.outputs.ref }}
+        run: bash scripts/deploy/cloud-run.sh staging
+      - name: Verify unauthenticated access is denied
+        env:
+          STAGING_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          code="$(curl -sS -o /dev/null -w '%{http_code}' "$STAGING_URL/api/health")"
+          [[ "$code" == 401 || "$code" == 403 ]]
+      - id: staging_token
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          token_format: id_token
+          id_token_audience: ${{ steps.deploy.outputs.url }}
+          id_token_include_email: true
+          create_credentials_file: false
+      - name: Authenticate privately and run all hosted staging checks
+        env:
+          STAGING_SERVICE_URL: ${{ steps.deploy.outputs.url }}
+          STAGING_ID_TOKEN: ${{ steps.staging_token.outputs.id_token }}
+          MARKETING_V2_HOSTED: '1'
+          MARKETING_V2_PREVIEW_ORIGIN: http://127.0.0.1:5174
+        run: |
+          node scripts/deploy/private-staging-proxy.mjs &
+          proxy=$!
+          trap 'kill "$proxy" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/api/health && break; sleep 1; done
+          pnpm test:marketing-v2
+          jq --arg run "$GITHUB_RUN_ID" '. + {stagingRun:$run,hostedAcceptance:"passed"}' artifacts/cloud-run-deployment.json > artifacts/cloud-run-staging-evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloud-run-staging-evidence
+          path: |
+            artifacts/cloud-run-staging-evidence.json
+            artifacts/marketing-v2*
+          if-no-files-found: error
+          retention-days: 30
+      - if: always()
+        run: docker rm -f marketing-release marketing-prod-release 2>/dev/null || true
+  production:
+    if: github.repository == 'info-rbp/proinspect-property-services-application' && github.ref == 'refs/heads/main' && inputs.target == 'production'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      GCP_STAGING_IMAGE_PREFIX: ${{ vars.GCP_STAGING_IMAGE_PREFIX }}
+      APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+      PLATFORM_ORIGIN: ${{ vars.PLATFORM_ORIGIN }}
+      STAGING_RUN_ID: ${{ inputs.staging_run_id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require successful exact-main staging release
+        run: |
+          [[ "$STAGING_RUN_ID" =~ ^[0-9]+$ ]]
+          gh run view "$STAGING_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,headBranch,event,workflowName | jq -e --arg sha "$GITHUB_SHA" '.conclusion=="success" and .headSha==$sha and .headBranch=="main" and .event=="workflow_dispatch" and .workflowName=="Google Cloud marketing release"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cloud-run-staging-evidence
+          run-id: ${{ inputs.staging_run_id }}
+          github-token: ${{ github.token }}
+          path: staging-evidence
+      - id: evidence
+        name: Validate accepted image, project boundary and release identity
+        run: |
+          evidence=staging-evidence/cloud-run-staging-evidence.json
+          [[ -f "$evidence" ]]
+          jq -e --arg sha "$GITHUB_SHA" --arg run "$STAGING_RUN_ID" --arg project "$GCP_PROJECT_ID" '.source==$sha and .stagingRun==$run and .hostedAcceptance=="passed" and .target=="staging" and .service=="proinspect-marketing-staging" and .project!=$project and .region=="australia-southeast1"' "$evidence"
+          image="$(jq -r .image "$evidence")"
+          [[ "$image" == "$GCP_STAGING_IMAGE_PREFIX@"* && "$image" =~ @sha256:[a-f0-9]{64}$ ]]
+          printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Deploy same digest to private production candidate only
+        env:
+          IMAGE_REF: ${{ steps.evidence.outputs.image }}
+        run: bash scripts/deploy/cloud-run.sh production
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloud-run-production-candidate
+          path: artifacts/cloud-run-deployment.json
+          if-no-files-found: error
+          retention-days: 30
