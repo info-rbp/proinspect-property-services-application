@@ -11,7 +11,7 @@ const server=createServer(async(req,res)=>{
  try{
   if(!req.url?.startsWith('/')||req.url.startsWith('//')||req.url.includes('\\')){res.writeHead(400);res.end();return;}
   const headers=new Headers();
-  for(const [k,v] of Object.entries(req.headers))if(typeof v==='string'&&!['host','connection','authorization','x-serverless-authorization','content-length','transfer-encoding','accept-encoding'].includes(k))headers.set(k,v);
+  for(const [k,v] of Object.entries(req.headers))if(typeof v==='string'&&!['host','connection','authorization','x-serverless-authorization','transfer-encoding','accept-encoding'].includes(k))headers.set(k,v);
   headers.set('X-Serverless-Authorization','Bearer '+token);
   const upstream=new URL(origin.origin+req.url);
   if(upstream.origin!==origin.origin)throw new Error('Invalid target');

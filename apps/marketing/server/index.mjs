@@ -14,7 +14,7 @@ const publicRequest=build.entry.module.handlePublicRequest;
 if(typeof publicRequest!=='function')throw new Error('Server build is missing portable request entry');
 const clientRoot=fileURLToPath(new URL('../build/client/',import.meta.url)).replace(/\/$/,'');
 const mime={'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.avif':'image/avif','.gif':'image/gif','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.json':'application/json','.txt':'text/plain; charset=utf-8','.pdf':'application/pdf'};
-function plain(res,status,message){if(res.headersSent){res.destroy();return;}res.writeHead(status,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'});res.end(message);}
+function plain(res,status,message){if(res.headersSent){res.destroy();return;}res.writeHead(status,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow',...(status===413?{'Connection':'close'}:{})});res.end(message);}
 async function staticFile(req,res,url){
  if(!['GET','HEAD'].includes(req.method))return false;
  const pathname=decodeURIComponent(url.pathname);
@@ -30,7 +30,7 @@ async function staticFile(req,res,url){
 }
 async function body(req){
  const chunks=[];let size=0;
- for await(const chunk of req){size+=chunk.length;if(size>20000){const e=new Error('Body too large');e.status=413;throw e;}chunks.push(chunk);}
+ for await(const chunk of req.iterator({destroyOnReturn:false})){size+=chunk.length;if(size>20000){const e=new Error('Body too large');e.status=413;throw e;}chunks.push(chunk);}
  return Buffer.concat(chunks);
 }
 const server=createServer(async(req,res)=>{
