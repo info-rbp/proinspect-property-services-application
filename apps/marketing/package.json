@@ -1,0 +1,11 @@
+{
+  "name": "@proinspect/marketing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5174",
+    "build": "node ../../scripts/deploy/optimise-rebuild-images.mjs && react-router build",
+    "preview": "vite preview --port 5174",
+    "deploy": "wrangler deploy"
+  }
+}

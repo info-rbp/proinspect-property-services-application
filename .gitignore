@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+.wrangler/
+.react-router/
+.dev.vars*
+.env*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+artifacts/
+*.log
+apps/marketing/app/components/images/co-working*.webp
+apps/marketing/app/components/images/modular*.webp
+apps/marketing/app/components/images/innovation*.webp
+apps/marketing/app/components/images/subscription-care*.webp

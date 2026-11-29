@@ -1,0 +1,578 @@
+{
+  "sourceRepository": "info-rbp/proinspect",
+  "sourceCommit": "989d77cbf93a7dee2837022ba705cdfc6642a9d5",
+  "sourcePreviewEvidence": "https://github.com/info-rbp/proinspect/actions/runs/46255675236",
+  "copied": [
+    {
+      "path": ".gitignore",
+      "sourceBlob": "ccd4d6ab626d9451b4205c6c90b84495ddd39bbd"
+    },
+    {
+      "path": ".node-version",
+      "sourceBlob": "471950dbf03efb6cc55b96b6d6690c6daf3fa3bd"
+    },
+    {
+      "path": ".prettierrc.json",
+      "sourceBlob": "6eae6e14bbfd0333e105c4a19647bfa3d05ae6d7"
+    },
+    {
+      "path": "apps/marketing/app/components/brand-image.tsx",
+      "sourceBlob": "911f8cdaa780bd689d042d5364de6abac29df7b3"
+    },
+    {
+      "path": "apps/marketing/app/components/co-living-landing.tsx",
+      "sourceBlob": "990d2a5587f604df4be75f743cb6d11826143eac"
+    },
+    {
+      "path": "apps/marketing/app/components/co-spaces-landing.tsx",
+      "sourceBlob": "4960d27fdfd0102dfbd3c4db8b7cc5874e30dfb6"
+    },
+    {
+      "path": "apps/marketing/app/components/commercial-landing.tsx",
+      "sourceBlob": "97a331311eeb00605e9be899d3507c539dec0da5"
+    },
+    {
+      "path": "apps/marketing/app/components/coverage-lookup.tsx",
+      "sourceBlob": "12386193123581f8287b5218a9c75e2ad0821f1c"
+    },
+    {
+      "path": "apps/marketing/app/components/editorial.tsx",
+      "sourceBlob": "1c8d89cf64d43dae55303e22262346bbcbf4d4df"
+    },
+    {
+      "path": "apps/marketing/app/components/images/co-living-small.webp",
+      "sourceBlob": "080f4fd479853097d66c213cd57b67e257685b1f"
+    },
+    {
+      "path": "apps/marketing/app/components/images/co-living.webp",
+      "sourceBlob": "7503460aa90842948d0deb1516a29f083ee14dea"
+    },
+    {
+      "path": "apps/marketing/app/components/images/co-working-small.jpg",
+      "sourceBlob": "c8b154c08e46118eb4823c11c5303f91a4ffeac4"
+    },
+    {
+      "path": "apps/marketing/app/components/images/co-working.jpg",
+      "sourceBlob": "7ce0c5e7e2c83aba4108e4d6481b4b887740a95e"
+    },
+    {
+      "path": "apps/marketing/app/components/images/commercial-small.webp",
+      "sourceBlob": "939edfe97978b24f413888e43ec05c5dcb3e942f"
+    },
+    {
+      "path": "apps/marketing/app/components/images/commercial.webp",
+      "sourceBlob": "2f2f12defe467cc8277902c723e6d200d74b275d"
+    },
+    {
+      "path": "apps/marketing/app/components/images/construction-small.webp",
+      "sourceBlob": "4a66051c3aa34631e732c7346d7947e2322e61f0"
+    },
+    {
+      "path": "apps/marketing/app/components/images/construction.webp",
+      "sourceBlob": "94493b877f542097e62602cc76849a7e05d74393"
+    },
+    {
+      "path": "apps/marketing/app/components/images/innovation-small.jpg",
+      "sourceBlob": "15fa545ef20b8717190a2719d42b5b4ba87bc562"
+    },
+    {
+      "path": "apps/marketing/app/components/images/innovation.jpg",
+      "sourceBlob": "1f7985f4b392b6416d5b3bd2ae61456c1b9b7c8e"
+    },
+    {
+      "path": "apps/marketing/app/components/images/leasing-small.webp",
+      "sourceBlob": "fd408e87e1ebe9790de85fb8c1e8679bc4fc36d7"
+    },
+    {
+      "path": "apps/marketing/app/components/images/leasing.webp",
+      "sourceBlob": "0cb06e7023b2261dcd8c802a9d90fd55a3f4da00"
+    },
+    {
+      "path": "apps/marketing/app/components/images/maintenance-small.webp",
+      "sourceBlob": "883eaf20ac242550ec498164253f2f6a2853f070"
+    },
+    {
+      "path": "apps/marketing/app/components/images/maintenance.webp",
+      "sourceBlob": "9ca1f461a543013bbc4e9b085b46d108f95689ed"
+    },
+    {
+      "path": "apps/marketing/app/components/images/modular-small.jpg",
+      "sourceBlob": "9eabf7d8f9515175818fd300af0d4b3e745f70e7"
+    },
+    {
+      "path": "apps/marketing/app/components/images/modular.jpg",
+      "sourceBlob": "f079bfa48633ffeb47edd962a7dc89431cc5dfe9"
+    },
+    {
+      "path": "apps/marketing/app/components/images/residential-small.webp",
+      "sourceBlob": "e6cb3cf6f2e108a26f8c62602d23370b8901b42e"
+    },
+    {
+      "path": "apps/marketing/app/components/images/residential.webp",
+      "sourceBlob": "e1a2523a97995976df049e2f4156f8bfe3786626"
+    },
+    {
+      "path": "apps/marketing/app/components/images/strata-small.webp",
+      "sourceBlob": "864198f0633e5a74c7c3a87da378880f96e347e0"
+    },
+    {
+      "path": "apps/marketing/app/components/images/strata.webp",
+      "sourceBlob": "dc3b06f34c8bb77e26a6e765b47bcb5a4c5609a1"
+    },
+    {
+      "path": "apps/marketing/app/components/images/subscription-care-small.jpg",
+      "sourceBlob": "49f1d1c1b17faff761de2f10003e1cd8cbbf762d"
+    },
+    {
+      "path": "apps/marketing/app/components/images/subscription-care.jpg",
+      "sourceBlob": "c88d9c2e92ab09c7ca5872e46c8e96c26ff0a49d"
+    },
+    {
+      "path": "apps/marketing/app/components/leasing-gallery.tsx",
+      "sourceBlob": "4d5826c17c6d0bcc7a21f34aef52bf0de5b26967"
+    },
+    {
+      "path": "apps/marketing/app/components/maintenance-landing.tsx",
+      "sourceBlob": "7e1a3e8688fd1b20f5e3d5c10fd56537d0612167"
+    },
+    {
+      "path": "apps/marketing/app/components/marketing-ui.tsx",
+      "sourceBlob": "483e23f79f9615e35c0c4081e28996beea75cb6f"
+    },
+    {
+      "path": "apps/marketing/app/components/page-patterns.tsx",
+      "sourceBlob": "3762f5dd3cb86303f85d5e14cb33daefcdfa3aa0"
+    },
+    {
+      "path": "apps/marketing/app/components/plan-comparison.tsx",
+      "sourceBlob": "b23c326922fc213a493e93733089749380baef12"
+    },
+    {
+      "path": "apps/marketing/app/components/rebuild-subscription-tiles.tsx",
+      "sourceBlob": "8bb8b932df990e38fa14f44271b7dc8a49931cd3"
+    },
+    {
+      "path": "apps/marketing/app/components/residential-landing.tsx",
+      "sourceBlob": "cdbe03d98b57b8dd54b31f16c983b7110e123eb1"
+    },
+    {
+      "path": "apps/marketing/app/components/service-page.tsx",
+      "sourceBlob": "28a70015b63bc4d989f4adb5c6a89f4885a000a4"
+    },
+    {
+      "path": "apps/marketing/app/components/site-chrome.tsx",
+      "sourceBlob": "de7b5e5de01f82486d2e228c37a6b6265737710d"
+    },
+    {
+      "path": "apps/marketing/app/components/v2-landing-links.tsx",
+      "sourceBlob": "aa182acbd1997a14dde4a472df392ddbbc3f127d"
+    },
+    {
+      "path": "apps/marketing/app/entry.server.tsx",
+      "sourceBlob": "32cb70d8b3eba1dacb17868627841d315c1b8760"
+    },
+    {
+      "path": "apps/marketing/app/lib/media-approval.ts",
+      "sourceBlob": "4316a15b85b2c3c50413cfaf018d9d04278d45c1"
+    },
+    {
+      "path": "apps/marketing/app/lib/public-listing-gateway.server.ts",
+      "sourceBlob": "b94bf8ac6facbcc7a160c000d83318fbf803f168"
+    },
+    {
+      "path": "apps/marketing/app/lib/seo.ts",
+      "sourceBlob": "015cc420430cb9a736fe4d1e256cbded97060f66"
+    },
+    {
+      "path": "apps/marketing/app/root.tsx",
+      "sourceBlob": "ccac107387fc0166f1582099037af87988731dba"
+    },
+    {
+      "path": "apps/marketing/app/routes.ts",
+      "sourceBlob": "bd39e528b4a6fe13cf809e8306c5439c03c05490"
+    },
+    {
+      "path": "apps/marketing/app/routes/about.tsx",
+      "sourceBlob": "108ad52c954f524b0344cd4a11743256089a4b90"
+    },
+    {
+      "path": "apps/marketing/app/routes/audience.tsx",
+      "sourceBlob": "8451218607ff7eda4d21d5879fb523768550d1f1"
+    },
+    {
+      "path": "apps/marketing/app/routes/co-living-guide.tsx",
+      "sourceBlob": "a31f295b470afbcc7cfd35f520bd549df619f3ee"
+    },
+    {
+      "path": "apps/marketing/app/routes/co-working.tsx",
+      "sourceBlob": "948ea969b515f298fb777a90c758907377b2c4a0"
+    },
+    {
+      "path": "apps/marketing/app/routes/contact.tsx",
+      "sourceBlob": "f4f000a196ed0ef41f0a27bc2199cfe71e1bf433"
+    },
+    {
+      "path": "apps/marketing/app/routes/content.tsx",
+      "sourceBlob": "445907f40c98deaa3e3487d5137f2e3403416c6e"
+    },
+    {
+      "path": "apps/marketing/app/routes/example-reports.tsx",
+      "sourceBlob": "c290080384e9529c944e905d26941b3901f09439"
+    },
+    {
+      "path": "apps/marketing/app/routes/help-centre.tsx",
+      "sourceBlob": "4fb2c46e5d8ed3eb5b460207db31d8319a638689"
+    },
+    {
+      "path": "apps/marketing/app/routes/home.tsx",
+      "sourceBlob": "42fad09c1318e90d8a03df16c09e7b5f96eef9bf"
+    },
+    {
+      "path": "apps/marketing/app/routes/images/service-access.jpg",
+      "sourceBlob": "618d7d242aacb9692ae710ce51a352b4ebb6951d"
+    },
+    {
+      "path": "apps/marketing/app/routes/images/service-attendance.jpg",
+      "sourceBlob": "15401c48e9cfb1bc5e2fbcda4ac5ba8b569f3889"
+    },
+    {
+      "path": "apps/marketing/app/routes/images/service-documents.jpg",
+      "sourceBlob": "0de66d34e8e38efc64a4fbbe0de0b5b927237dc6"
+    },
+    {
+      "path": "apps/marketing/app/routes/images/service-inspections.jpg",
+      "sourceBlob": "9c694236e672acd613549f518001460fd524dc80"
+    },
+    {
+      "path": "apps/marketing/app/routes/images/service-maintenance.jpg",
+      "sourceBlob": "b3165922cf255f02cc6424ca1d398cdb9259d43e"
+    },
+    {
+      "path": "apps/marketing/app/routes/images/service-operations.jpg",
+      "sourceBlob": "e4cba82d43f5b153d799e537b9c407e3f8f58352"
+    },
+    {
+      "path": "apps/marketing/app/routes/leasing-sector.tsx",
+      "sourceBlob": "57167622669b2ff9458004099d699a9ec9711f63"
+    },
+    {
+      "path": "apps/marketing/app/routes/platform-handoff.tsx",
+      "sourceBlob": "ab53228fb65670c1fe7eb1f9915994b6eda518bf"
+    },
+    {
+      "path": "apps/marketing/app/routes/public-listing-detail.tsx",
+      "sourceBlob": "118dcac4b57e2b318d5079a3110850696f96127b"
+    },
+    {
+      "path": "apps/marketing/app/routes/rebuild-landing.tsx",
+      "sourceBlob": "3c97832755bde9fcba762e210c989566e338bfb2"
+    },
+    {
+      "path": "apps/marketing/app/routes/residential-service-category.tsx",
+      "sourceBlob": "cf6d09418bff6c335150bfb1e54acf96dd6155c0"
+    },
+    {
+      "path": "apps/marketing/app/routes/residential-services.tsx",
+      "sourceBlob": "8ed4b8ac045ca546432b5f9168ac27468cbae330"
+    },
+    {
+      "path": "apps/marketing/app/routes/residential-subscriptions.tsx",
+      "sourceBlob": "64a36fd2daa786fac1795f0e8ba9185591b74cc0"
+    },
+    {
+      "path": "apps/marketing/app/routes/residential-support.tsx",
+      "sourceBlob": "81a71755aa0fdacce69194278e95050ae9c8a032"
+    },
+    {
+      "path": "apps/marketing/app/routes/resources.tsx",
+      "sourceBlob": "5e2fd353799bac8ae3e839720e0ef3e23b01ae36"
+    },
+    {
+      "path": "apps/marketing/app/routes/robots.ts",
+      "sourceBlob": "620bb8fb9600a74314ae626dd5311d0b68ae3002"
+    },
+    {
+      "path": "apps/marketing/app/routes/sector-redirect.tsx",
+      "sourceBlob": "d182702af2c3a66e7c4373074aadfdc61b229970"
+    },
+    {
+      "path": "apps/marketing/app/routes/service-finder.tsx",
+      "sourceBlob": "5e7e3ed40a12515ca22d6ba3cd5444643ea0888f"
+    },
+    {
+      "path": "apps/marketing/app/routes/service-overview.tsx",
+      "sourceBlob": "8b19df2a271558c22d6494d8dd67f1a331713791"
+    },
+    {
+      "path": "apps/marketing/app/routes/service.tsx",
+      "sourceBlob": "61a4398a2b78d74566eeb65f5af903287932560b"
+    },
+    {
+      "path": "apps/marketing/app/routes/services.tsx",
+      "sourceBlob": "981c42cf2f32806e92560ca9add7bd2641469277"
+    },
+    {
+      "path": "apps/marketing/app/routes/tenants.tsx",
+      "sourceBlob": "28ecbaa992206a6c78e37e19d72138e0f9439e2a"
+    },
+    {
+      "path": "apps/marketing/app/routes/v2-alias.tsx",
+      "sourceBlob": "0753584ca28a94cb3c4d53b413fd97a55bf1d6b6"
+    },
+    {
+      "path": "apps/marketing/app/routes/v2-page.tsx",
+      "sourceBlob": "0b0d0be347f4f0441e333f352d077abf76183806"
+    },
+    {
+      "path": "apps/marketing/app/routes/who-we-help.tsx",
+      "sourceBlob": "12f2f7719ebd6b5f2d3546161cc1ac6eac9e6f0e"
+    },
+    {
+      "path": "apps/marketing/package.json",
+      "sourceBlob": "0c8fa4b9e30170f9ed48d9cd81b6bc266d537edd"
+    },
+    {
+      "path": "apps/marketing/react-router.config.ts",
+      "sourceBlob": "b1456471491286000d208ed7686432c802a20e3c"
+    },
+    {
+      "path": "apps/marketing/vite.config.ts",
+      "sourceBlob": "29a12d0ff5ab049802aebf93f34444ee4837fd04"
+    },
+    {
+      "path": "docs/PUBLIC_MARKETING_V2.md",
+      "sourceBlob": "e20ba8ef98c2cffb749882fdc05a703b5adccc8e"
+    },
+    {
+      "path": "docs/PUBLIC_WEBSITE_DESIGN_GUIDE.md",
+      "sourceBlob": "eb2687bc35f0be7868cd1a44516d9e697e8d147e"
+    },
+    {
+      "path": "docs/REBUILD_HOME_IMAGERY.md",
+      "sourceBlob": "5b9f75b7707be7783e41b2abf1aefaeff4e6b7b2"
+    },
+    {
+      "path": "packages/domain/index.ts",
+      "sourceBlob": "83d14aadeaa8837d634419daa53144ca4c75a229"
+    },
+    {
+      "path": "packages/domain/residential-policy.ts",
+      "sourceBlob": "ad1e7bf8e24e36da941dcc59238b2a32bccf79b6"
+    },
+    {
+      "path": "packages/domain/virtual.d.ts",
+      "sourceBlob": "be43cc0367f1dc58fe9772552688e4d0cb2293e5"
+    },
+    {
+      "path": "packages/marketing/audiences.ts",
+      "sourceBlob": "25fcd4fbf5870872fe1619dfa35a79222417b4f5"
+    },
+    {
+      "path": "packages/marketing/co-living-hub.ts",
+      "sourceBlob": "4b899b9b7ef46e08a561b35aef2cc4a8bd93e013"
+    },
+    {
+      "path": "packages/marketing/content.ts",
+      "sourceBlob": "82ce216876c3f7d55ce7972212d0f8044e7c4b6a"
+    },
+    {
+      "path": "packages/marketing/contractual-service-scopes.ts",
+      "sourceBlob": "cc9184586e7bffcb0be37ec0aaf2e245e4f30342"
+    },
+    {
+      "path": "packages/marketing/enquiry.ts",
+      "sourceBlob": "6f1f54ced2ea278fb0e4005cd2090430c54a6213"
+    },
+    {
+      "path": "packages/marketing/leasing-presentation.ts",
+      "sourceBlob": "946cf719204e8ddaa0153b5238d0f6d726aeb5ee"
+    },
+    {
+      "path": "packages/marketing/leasing-property-types.ts",
+      "sourceBlob": "749bdc1ee5106c0484f40c527e3895d2771e919a"
+    },
+    {
+      "path": "packages/marketing/legal-drafts.ts",
+      "sourceBlob": "ce9b2c2467b5b31f6029e3307e3012acf48f65b0"
+    },
+    {
+      "path": "packages/marketing/pricing-publication.ts",
+      "sourceBlob": "1357fd48bbaaf7e67b193262f088a315a1ef94bd"
+    },
+    {
+      "path": "packages/marketing/public-facts.ts",
+      "sourceBlob": "8661e3ec7432ea9947ad19a58817e72711c9f2b3"
+    },
+    {
+      "path": "packages/marketing/public-navigation.ts",
+      "sourceBlob": "9e64f15603bd450765bdc0076e0d3faa2db42529"
+    },
+    {
+      "path": "packages/marketing/public-sitemap-v2.ts",
+      "sourceBlob": "fba17d3738e3f6d737b99e04e53e042ae150ec36"
+    },
+    {
+      "path": "packages/marketing/rebuild-subscriptions.ts",
+      "sourceBlob": "1b870e4e0e8db2f52c649a9d83075768ceec140f"
+    },
+    {
+      "path": "packages/marketing/related-services.ts",
+      "sourceBlob": "bd5f92e4572cd0c35eec16614a043fbc5d38a9d2"
+    },
+    {
+      "path": "packages/marketing/residential-categories.ts",
+      "sourceBlob": "78078dbbf49b211ae29550bdccd584057e21ad69"
+    },
+    {
+      "path": "packages/marketing/sector-overviews.ts",
+      "sourceBlob": "c17935fc9265622cc1cc25af9dcbdb044eb1c6c7"
+    },
+    {
+      "path": "packages/marketing/sector-programmes.ts",
+      "sourceBlob": "003394913a4724f7ed3ed194429c67e07b9cc3d6"
+    },
+    {
+      "path": "packages/marketing/service-area-reference.json",
+      "sourceBlob": "99e062b150fb3671ceb4cc4b81b014711f31ede7"
+    },
+    {
+      "path": "packages/marketing/service-areas.ts",
+      "sourceBlob": "0cbf32341891f1d72fb76555c35c29ad9631f47a"
+    },
+    {
+      "path": "packages/marketing/service-editorial.ts",
+      "sourceBlob": "3483ecc08688cf2fa0e165259544dd4266ebd87d"
+    },
+    {
+      "path": "packages/marketing/service-scopes.ts",
+      "sourceBlob": "ad7fd0a2d2a449670acd2099fc23e9c131edaf9c"
+    },
+    {
+      "path": "packages/marketing/v2-editorial-other.ts",
+      "sourceBlob": "283db2edfcc0dd84cbd187177572f9ca3e8a9a96"
+    },
+    {
+      "path": "packages/marketing/v2-editorial-residential-commercial.ts",
+      "sourceBlob": "dbf5668dabd457b5f8ed74b157fffd4913185829"
+    },
+    {
+      "path": "packages/marketing/v2-editorial-types.ts",
+      "sourceBlob": "62f97dbe3cd4d67586511b89adf72c64aaf87776"
+    },
+    {
+      "path": "packages/marketing/v2-editorial.ts",
+      "sourceBlob": "e2e28a0ffca2ee65bd6afd64d0073ee175e1e19e"
+    },
+    {
+      "path": "packages/service-catalogue/index.ts",
+      "sourceBlob": "39ceb5647203af1aaf077b5d888c2e0c4ec69452"
+    },
+    {
+      "path": "packages/ui/Turnstile.tsx",
+      "sourceBlob": "fd454744f686186e205963fd390444c07abd688a"
+    },
+    {
+      "path": "packages/ui/components.tsx",
+      "sourceBlob": "d3bcc5640ff26eea6129702f923ad3c5aa0a218f"
+    },
+    {
+      "path": "packages/ui/contact.css",
+      "sourceBlob": "2063aa42db2736b95fe0ec0e22df6b69c391de7b"
+    },
+    {
+      "path": "packages/ui/leasing.css",
+      "sourceBlob": "a77c36a341726a57b64b573e6d73fd4b7f4e37d7"
+    },
+    {
+      "path": "packages/ui/marketing-editorial-20261121.css",
+      "sourceBlob": "96296dbb5fa54c826bb4b5a98b45279abec55942"
+    },
+    {
+      "path": "packages/ui/marketing-home-focus.css",
+      "sourceBlob": "de3f37d6014e6ff948656d6a7f5b1019c038d2d0"
+    },
+    {
+      "path": "packages/ui/marketing-nav.css",
+      "sourceBlob": "bbe4be883fec1aacd54de1e39d7236ab92f83060"
+    },
+    {
+      "path": "packages/ui/marketing-public-refresh.css",
+      "sourceBlob": "00f4bd116b41980b73e410087c2a9bff372acc9b"
+    },
+    {
+      "path": "packages/ui/marketing-rebuild-home.css",
+      "sourceBlob": "e9f0abaa16cbe257b53abe54b86a59438c2deac4"
+    },
+    {
+      "path": "packages/ui/marketing-rebuild-nav.css",
+      "sourceBlob": "902dbbac768e3038549965e6a1e24d89e67921d0"
+    },
+    {
+      "path": "packages/ui/marketing-redesign.css",
+      "sourceBlob": "7b4cfc9279e20f223eb3576974af113aad598b36"
+    },
+    {
+      "path": "packages/ui/marketing-service-pages.css",
+      "sourceBlob": "af24a04348a9b934d579d34adb38e22f7ccbea56"
+    },
+    {
+      "path": "packages/ui/open-home.css",
+      "sourceBlob": "b2bba7ca9d48ca9c5f1ef6563e8004bbeae082f6"
+    },
+    {
+      "path": "packages/ui/rental-application.css",
+      "sourceBlob": "f9f94a1433d98f0c2798a586891ffbe8aaea5c72"
+    },
+    {
+      "path": "packages/ui/rental-print.css",
+      "sourceBlob": "9442008d06fbc12c44db45411ef5bd65c850024d"
+    },
+    {
+      "path": "packages/ui/styles.css",
+      "sourceBlob": "686fe10bf273f9a3d3c16cdb2262d43bdde3f76e"
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "sourceBlob": "517a4a9b8a0888bbe6a67642d82fcde056a4035a"
+    },
+    {
+      "path": "scripts/deploy/optimise-rebuild-images.mjs",
+      "sourceBlob": "083ac7529101dd9ee531130e30cd6237c1a1b9b0"
+    },
+    {
+      "path": "tests/marketing-v2-browser/website.spec.ts",
+      "sourceBlob": "760262978ec60979f427edeb7929ae679820a17d"
+    },
+    {
+      "path": "tests/public-marketing-v2.test.ts",
+      "sourceBlob": "b0af23ffd6a879598db090d5c5eef480a4399617"
+    },
+    {
+      "path": "tsconfig.json",
+      "sourceBlob": "80dc2d761eb156e3946795c1ce7f792957536986"
+    }
+  ],
+  "adapted": [
+    "apps/marketing/app/routes/information.tsx",
+    "apps/marketing/app/routes/leasing-index.tsx",
+    "apps/marketing/app/routes/sitemap.ts",
+    "apps/marketing/worker/app.ts",
+    "apps/marketing/wrangler.jsonc",
+    "package.json",
+    "packages/auth/crypto.ts",
+    "packages/database/context.ts",
+    "packages/marketing/leasing.ts",
+    "packages/marketing/public-routes.ts",
+    "playwright.marketing-v2.config.ts",
+    "pnpm-lock.yaml"
+  ],
+  "excluded": [
+    "apps/platform",
+    "apps/private-document-scanner",
+    "operational database bindings",
+    "operational release workflows",
+    "private applicant and authentication routes",
+    "secrets and local data"
+  ],
+  "publication": "Review-stage content remains noindex and blocked in production; no deployment performed."
+}
