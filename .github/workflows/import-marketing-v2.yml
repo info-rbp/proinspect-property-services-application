@@ -1,0 +1,65 @@
+name: Import accepted public marketing V2
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/import-marketing-v2.mjs', '.github/workflows/import-marketing-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: import-marketing-v2
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.repository == 'info-rbp/proinspect-property-services-application' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check out exact accepted public source
+        uses: actions/checkout@v4
+        with:
+          repository: info-rbp/proinspect
+          ref: 989d77cbf93a7dee2837022ba705cdfc6642a9d5
+          path: upstream-proinspect
+          persist-credentials: false
+      - name: Isolate source and extract only website dependencies
+        run: |
+          mv upstream-proinspect "$RUNNER_TEMP/proinspect-source"
+          node scripts/import-marketing-v2.mjs "$RUNNER_TEMP/proinspect-source"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pnpm install --frozen-lockfile
+      - name: Validate standalone code and build
+        run: pnpm check
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Accept every registered route and representative browser layouts
+        env:
+          MARKETING_V2_BUILT: '1'
+        run: pnpm test:marketing-v2
+      - name: Publish verified source to destination main
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- README.md .gitignore .node-version .prettierrc.json package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json playwright.marketing-v2.config.ts apps/marketing packages docs scripts/deploy/optimise-rebuild-images.mjs tests
+          test -n "$(git diff --cached --name-only)"
+          git diff --cached --stat
+          git commit -m "Publish standalone ProInspect marketing V2 from 989d77cb"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)" push origin HEAD:refs/heads/main
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imported-marketing-verification
+          path: |
+            artifacts/marketing-v2*
+            docs/IMPORT_MANIFEST.json
+            test-results/
+          retention-days: 14

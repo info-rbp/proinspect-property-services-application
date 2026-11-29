@@ -1,0 +1,36 @@
+name: Standalone marketing verification
+on:
+  push:
+    branches: [main]
+    paths: ['apps/marketing/**', 'packages/**', 'tests/**', 'package.json', 'pnpm-lock.yaml', 'playwright.marketing-v2.config.ts', 'tsconfig.json']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'info-rbp/proinspect-property-services-application'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm exec playwright install --with-deps chromium
+      - env:
+          MARKETING_V2_BUILT: '1'
+        run: pnpm test:marketing-v2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: marketing-acceptance
+          path: |
+            artifacts/marketing-v2*
+            test-results/
+          retention-days: 14
