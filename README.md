@@ -1,6 +1,6 @@
 # ProInspect Property Services Application
 
-Independent public marketing website. Source baseline: [V2 import](https://github.com/info-rbp/proinspect-property-services-application/commit/0b3bb77fff3c5148d99941d8eb57819f5720df26). The Node.js/Cloud Run migration retains the 271 sitemap entries, 207 editorial review pages, 52 redirects, Contact Us actions, service layouts and existing image assets.
+Independent public marketing website. Source baseline: [V2 import](https://github.com/info-rbp/proinspect-property-services-application/commit/0b3bb77fff3c5148d99941d8eb57819f5720df26). The Node.js/Cloud Run migration retains the 271 sitemap entries, 208 public editorial pages, 51 redirects, Contact Us actions, service layouts and existing image assets.
 
 ## Development and verification
 
@@ -19,6 +19,10 @@ Local server: http://127.0.0.1:5174. Development performs a build before startin
 
 ## Deployment and governance
 
-See [Google Cloud deployment](docs/GOOGLE_CLOUD_DEPLOYMENT.md) and [Governing Google Cloud architecture](docs/GOOGLE_CLOUD_ARCHITECTURE.md). Initial staging and production candidate profiles are private, noindex, enquiry-disabled, and require an authorised Google Cloud project and identity configuration. No direct operational database or document storage bindings. Production publication and traffic promotion are separate approvals. Historical import automation has been retired; do not re-import over this repository.
+See [Google Cloud deployment](docs/GOOGLE_CLOUD_DEPLOYMENT.md) and [Governing Google Cloud architecture](docs/GOOGLE_CLOUD_ARCHITECTURE.md). Initial staging and production candidate profiles are private, noindex, enquiry-disabled, and require an authorised Google Cloud project and identity configuration. No direct operational database or document storage bindings. All registered marketing pages are readable in production; commercial and operational activation and domain promotion remain separate approvals. Historical import automation has been retired; do not re-import over this repository.
 
 The source design guide and import manifest preserve historical provenance, not current hosting instructions. Existing service and legal approval restrictions remain in force. No Google Cloud resources or domain changes are implied by merging code.
+
+## Production publication
+
+See [production sitemap acceptance](docs/PRODUCTION_V2_PUBLICATION.md). All top-level header items are flat links; descendants are listed within their parent pages. Contact Us uses the published business email until the signed enquiry gateway is safely configured.

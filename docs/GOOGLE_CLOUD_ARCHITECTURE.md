@@ -65,3 +65,7 @@ Every application has build/type/domain/security checks, route and workflow acce
 Proposed defaults: Cloud Run, Sydney, separated environment projects, containerized Node runtime, GitHub WIF, immutable registry promotion, and private staging. Retaining Turnstile is an interim independent bot-protection decision; replacing it with Google reCAPTCHA requires paired backend work. Actual GCP organisation/project IDs, budgets, IAM reviewers, data retention, production network/domain plan, backend origins, identity provider, database migration design, specific application inventory, RPO/RTO, legal approval and commercial entitlements are unresolved. Do not make binding decisions for these without the responsible owner's approval.
 
 References: https://cloud.google.com/run/docs/container-contract ; https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines ; https://cloud.google.com/run/docs/deploying ; https://cloud.google.com/run/docs/securing/ingress ; https://cloud.google.com/run/docs/configuring/services/secrets .
+
+## Marketing publication decision — 29 November 2026
+
+All registered V2 informational pages are reachable in production. Publication of information is separate from service and commercial activation, legal approval, indexing and live operational integrations. See PRODUCTION_V2_PUBLICATION.md for the superseding acceptance policy.

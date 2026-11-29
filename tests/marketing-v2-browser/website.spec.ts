@@ -3,8 +3,7 @@ import { test,expect } from '@playwright/test';
 import { V2_PAGES,V2_ALIASES } from '../../packages/marketing/public-sitemap-v2';
 test.describe.configure({mode:'serial'});
 import { V2_EDITORIAL } from '../../packages/marketing/v2-editorial';
-test('independent marketing server serves every authored review page without publishing it',async({request})=>{
- test.skip(process.env.MARKETING_V2_PRODUCTION==='1');
+test('independent marketing server serves every authored public editorial page',async({request})=>{
  test.setTimeout(300000);
  const pages=V2_PAGES.filter(p=>p.mode==='review');
  const evidence:{ref:string;path:string;status:number;noindex:boolean;matches:boolean}[]=[];
@@ -24,7 +23,6 @@ test('independent marketing server serves every authored review page without pub
  writeFileSync('artifacts/marketing-v2-'+(process.env.MARKETING_V2_HOSTED==='1'?'hosted':'local')+'-routes.json',JSON.stringify(evidence,null,2));
 });
 test('every sitemap alias resolves to its registered canonical destination',async({request})=>{
- test.skip(process.env.MARKETING_V2_PRODUCTION==='1');
  test.setTimeout(180000);
  for(let i=0;i<V2_ALIASES.length;i+=6){
   await Promise.all(V2_ALIASES.slice(i,i+6).map(async p=>{
@@ -35,7 +33,6 @@ test('every sitemap alias resolves to its registered canonical destination',asyn
  }
 });
 test('mobile and desktop layouts show contact navigation and page-specific content',async({page})=>{
- test.skip(process.env.MARKETING_V2_PRODUCTION==='1');
  test.setTimeout(300000);
  const refs=['2.2.3','2.4.1','2.9.1.1','3.7.3','4.6.1.2','4.4.1','5.1','7.2.1','10.2.1','11.2.1','11.5.2'];
  mkdirSync('artifacts/marketing-v2-screenshots',{recursive:true});
@@ -62,8 +59,7 @@ test('standalone server excludes private API and does not invent listing availab
  expect((await request.get('/services/commercial-property-inspection')).status()).toBe(410);
 });
 
-test('every registered canonical existing destination renders with a single main heading',async({request})=>{
- test.skip(process.env.MARKETING_V2_PRODUCTION==='1');
+test('every registered canonical existing and shared destination renders',async({request})=>{
  test.setTimeout(180000);
  const paths=[...new Set(V2_PAGES.filter(p=>p.mode!=='review').map(p=>p.href.split('#')[0]))];
  for(let i=0;i<paths.length;i+=6){
@@ -84,7 +80,7 @@ test('hosted preview identity, read-only status and production separation',async
  expect((await request.get('/robots.txt')).headers()['x-robots-tag']).toContain('noindex');
  expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
  const contact=await request.get('/contact');
- expect(await contact.text()).toContain('The enquiry service is not configured in this environment');
+ expect(await contact.text()).toContain('Contact us by email while online enquiry submission is being connected');
  // No cross-origin requests with authenticated staging credentials.
 });
 
@@ -100,5 +96,5 @@ test('server delivers client assets, hydration and rejects unsafe requests',asyn
  expect((await request.get('/api/staff/private')).status()).toBe(404);
  expect((await request.get('/assets/does-not-exist.js')).status()).toBe(404);
  expect((await request.post('/contact',{data:'x'.repeat(20001),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).status()).toBe(413);
- const contact=await request.get('/contact');expect(contact.headers()['cache-control']).toContain('no-store');expect(await contact.text()).toContain('The enquiry service is not configured in this environment');
+ const contact=await request.get('/contact');expect(contact.headers()['cache-control']).toContain('no-store');expect(await contact.text()).toContain('Contact us by email while online enquiry submission is being connected');
 });
