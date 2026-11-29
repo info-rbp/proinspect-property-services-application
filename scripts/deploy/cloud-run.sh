@@ -30,6 +30,7 @@ if [[ -n "$existing" ]]; then
  # Initial conversion workflow refuses an already public/live service. A later
  # production-release policy must explicitly manage public ingress and traffic.
  check_private
+ gcloud run services describe "$service" --project="$GCP_PROJECT_ID" --region="$region" --format=json | jq -e --arg target "$target" '.metadata.labels.application=="marketing" and .metadata.labels.environment==$target and ([.spec.template.spec.containers[]?.env[]? | select(.name=="ENQUIRY_ENABLED" or .name=="INDEXING_ENABLED") | .value] | all(.=="false"))' >/dev/null
  if [[ "$target" == production ]]; then flags+=(--no-traffic); fi
 fi
 gcloud run deploy "$service" --quiet --project="$GCP_PROJECT_ID" --region="$region" \
