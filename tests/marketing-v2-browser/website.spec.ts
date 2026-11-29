@@ -90,10 +90,10 @@ test('hosted preview identity, read-only status and production separation',async
 
 test('server delivers client assets, hydration and rejects unsafe requests',async({page,request})=>{
  const r=await page.goto('/');expect(r?.ok()).toBeTruthy();
- const asset=await page.locator('script[type="module"][src]').first().getAttribute('src').catch(()=>null);
+ const asset=await page.locator('script[type="module"][src]').evaluateAll(elements=>elements[0]?.getAttribute('src')??null);
  const scripts=await page.locator('script[type="module"]').count();expect(scripts).toBeGreaterThan(0);
  const image=page.locator('main img').first();await expect(image).toBeVisible();
- expect(await image.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBeTruthy();
+ await expect.poll(()=>image.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBeTruthy();
  const src=await image.getAttribute('src');if(src?.startsWith('/')){const media=await request.get(src);expect(media.ok()).toBeTruthy();expect(media.headers()['content-type']).toMatch(/^image\//);}
  if(asset?.startsWith('/'))expect((await request.get(asset)).ok()).toBeTruthy();
  const head=await request.head('/');expect(head.ok()).toBeTruthy();expect(await head.text()).toBe('');

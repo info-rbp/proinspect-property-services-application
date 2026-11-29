@@ -32,7 +32,7 @@ export function loader({request,context}:LoaderFunctionArgs) {
  {headers:{'Cache-Control':'no-store'}});
 }
 /** Shared submission path for both the original marketing build and the unified Worker. */
-export async function submitContact({request,context}:ActionFunctionArgs,
+async function submitContact({request,context}:ActionFunctionArgs,
   deliver: typeof fetch = fetch) {
  const {env,clientIp}=context.get(runtimeContext);
  const fail=(message:string,status=422,fields:Record<string,string[]|undefined>={})=>data({error:message,fields,attempt:crypto.randomUUID()},{status,headers:{'Cache-Control':'no-store'}});
