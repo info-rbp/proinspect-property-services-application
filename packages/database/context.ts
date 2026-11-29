@@ -1,3 +1,3 @@
 import { createContext } from 'react-router';
-/** Marketing request context only. No operational database bindings. */
-export const runtimeContext = createContext<{env: unknown;ctx: ExecutionContext;nonce: string}>();
+/** Portable request-local marketing context. No database, Worker or mutable global state. */
+export const runtimeContext = createContext<{env: Readonly<Record<string,string>>; clientIp: string|null; nonce: string}>();

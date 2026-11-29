@@ -1,3 +1,4 @@
+import { platformOrigin } from '../lib/public-listing-gateway.server';
 import '../../../../packages/ui/contact.css';
 import { useState } from 'react';
 import { Form,Link,useLoaderData,useActionData,useNavigation,data,type LoaderFunctionArgs,type ActionFunctionArgs } from 'react-router';
@@ -11,7 +12,7 @@ import { seo } from '../lib/seo';
 import { EditorialHero } from '../components/editorial';
 export const meta=()=>seo('Contact ProInspect — Property Inspections & Support in WA','Talk to ProInspect about Residential property inspections, maintenance attendance and portfolio support in Western Australia.','/contact');
 export function loader({request,context}:LoaderFunctionArgs) {
- const env=context.get(runtimeContext).env as Record<string,string>;
+ const {env,clientIp}=context.get(runtimeContext);
  const url=new URL(request.url),requested=url.searchParams.get('service')??'';
  const requestedTopic=url.searchParams.get('topic')??'';
  const topics:Record<string,string>={
@@ -27,17 +28,17 @@ export function loader({request,context}:LoaderFunctionArgs) {
  };
  const initialMessage=topics[requestedTopic]??(requestedTopic?'I would like to discuss '+requestedTopic.slice(0,150)+'.':'');
  return data({requestKey:crypto.randomUUID(),serviceId:SERVICES.some(s=>s.id===requested)?requested:'',initialMessage,
- requestedTopic,siteKey:env.MARKETING_TURNSTILE_SITE_KEY,ready:Boolean(env.ENQUIRY_GATEWAY_SECRET&&(env.APP_ENV==='local'||env.MARKETING_TURNSTILE_SITE_KEY)),local:env.APP_ENV==='local'},
+ requestedTopic,siteKey:env.MARKETING_TURNSTILE_SITE_KEY,ready:Boolean(env.ENQUIRY_ENABLED==='true'&&clientIp&&env.ENQUIRY_GATEWAY_SECRET&&(env.APP_ENV==='local'||env.MARKETING_TURNSTILE_SITE_KEY)&&env.PLATFORM_ORIGIN),local:env.APP_ENV==='local'},
  {headers:{'Cache-Control':'no-store'}});
 }
 /** Shared submission path for both the original marketing build and the unified Worker. */
 export async function submitContact({request,context}:ActionFunctionArgs,
   deliver: typeof fetch = fetch) {
- const env=context.get(runtimeContext).env as Record<string,string>;
+ const {env,clientIp}=context.get(runtimeContext);
  const fail=(message:string,status=422,fields:Record<string,string[]|undefined>={})=>data({error:message,fields,attempt:crypto.randomUUID()},{status,headers:{'Cache-Control':'no-store'}});
  const url=new URL(request.url),local=env.APP_ENV==='local'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname);
  if(request.headers.get('Origin')!==(local?url.origin:env.APP_ORIGIN))return fail('Reload the contact page before submitting.',403);
- if(!env.ENQUIRY_GATEWAY_SECRET||env.ENQUIRY_GATEWAY_SECRET.length<32)return fail('The enquiry service is not configured yet.',503);
+ if(env.ENQUIRY_ENABLED!=='true'||!clientIp||!env.ENQUIRY_GATEWAY_SECRET||env.ENQUIRY_GATEWAY_SECRET.length<32||(!local&&!env.MARKETING_TURNSTILE_SITE_KEY))return fail('The enquiry service is not configured yet.',503);
  if(Number(request.headers.get('Content-Length')??0)>20000)return fail('Your enquiry is too large.',413);
  const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>20000)return fail('Your enquiry is too large.',413);
  const form=new URLSearchParams(raw);
@@ -46,14 +47,14 @@ export async function submitContact({request,context}:ActionFunctionArgs,
  const kind=category?(['service','strata','other'].includes(String(category))?category:'portfolio'):form.get('kind');
  const parsed=enquirySchema.safeParse({...Object.fromEntries(form),kind,category,serviceId:form.get('serviceId')||undefined,consent:form.get('consent')==='yes'});
  if(!parsed.success)return fail('Check the highlighted fields.',422,parsed.error.flatten().fieldErrors);
- const target=env.PLATFORM_ORIGIN||env.APP_ORIGIN||'http://localhost:5173',host=new URL(target);
- if(!local&&host.protocol!=='https:')return fail('The enquiry service is not configured yet.',503);
+ const host=platformOrigin(env.PLATFORM_ORIGIN,request.url);
+ if(!host||(!local&&host.protocol!=='https:'))return fail('The enquiry service is not configured yet.',503);
  try {
   const body=JSON.stringify({input:parsed.data,origin:env.MARKETING_ORIGIN||env.APP_ORIGIN,
-    clientKey:await digest(`${env.ENQUIRY_GATEWAY_SECRET}:ip:${request.headers.get('CF-Connecting-IP')||'local'}`),turnstile:form.get('turnstile')||undefined});
+    clientKey:await digest(`${env.ENQUIRY_GATEWAY_SECRET}:ip:${clientIp}`),turnstile:form.get('turnstile')||undefined});
   const timestamp=String(Date.now());
-  // Workers supports manual redirects; never forward signed contact data to a redirect target.
-  const response=await deliver(`${target}/api/public/enquiries`,{method:'POST',headers:{'Content-Type':'application/json','X-Enquiry-Time':timestamp,'X-Enquiry-Signature':await signEnquiry(env.ENQUIRY_GATEWAY_SECRET,timestamp,body)},body,redirect:'manual',signal:AbortSignal.timeout(15000)});
+  // Never forward signed contact data to a redirect target.
+  const response=await deliver(new URL('/api/public/enquiries',host),{method:'POST',headers:{'Content-Type':'application/json','X-Enquiry-Time':timestamp,'X-Enquiry-Signature':await signEnquiry(env.ENQUIRY_GATEWAY_SECRET,timestamp,body)},body,redirect:'manual',signal:AbortSignal.timeout(15000)});
   if(response.status>=300&&response.status<400)throw new Error('ENQUIRY_REDIRECT_REJECTED');
   const result=await response.json() as {reference?:string;message?:string;fields?:Record<string,string[]>};
   if(!response.ok)return fail(result.message||'The enquiry could not be saved. Please retry.',response.status,result.fields);

@@ -1,3 +1,4 @@
+import { CANONICAL_ORIGIN } from '../../../../packages/marketing/site-origin';
 import { RESIDENTIAL_CATEGORIES } from '../../../../packages/marketing/residential-categories';
 import { ENGAGEMENTS, GUIDES } from '../../../../packages/marketing/content';
 import { SERVICE_SEEDS, FAMILIES } from '../../../../packages/service-catalogue/index';
@@ -47,9 +48,9 @@ export function loader() {
     ...SERVICE_SEEDS.filter(s => s.sectors.includes('residential')).map(s => '/services/' + s.id),
   ];
   const indexable = [...new Set(paths)].filter(path =>
-    shouldIndexPublicPage(path, 'https://proinspect.systems', 'production'));
+    shouldIndexPublicPage(path, CANONICAL_ORIGIN, 'production'));
   const items = indexable.map(path =>
-    '<url><loc>https://proinspect.systems' + path + '</loc></url>').join('');
+    '<url><loc>' + CANONICAL_ORIGIN + path + '</loc></url>').join('');
   return new Response(
     '<?xml version="1.0" encoding="UTF-8"?>' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
