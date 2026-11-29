@@ -64,7 +64,7 @@ const seeds=[
  'packages/domain/virtual.d.ts','playwright.marketing-v2.config.ts','tests/public-marketing-v2.test.ts','tests/marketing-v2-browser/website.spec.ts',
  'scripts/deploy/optimise-rebuild-images.mjs','docs/PUBLIC_MARKETING_V2.md','docs/PUBLIC_WEBSITE_DESIGN_GUIDE.md','docs/REBUILD_HOME_IMAGERY.md'
 ];
-for(const m of src('apps/marketing/app/routes.ts').matchAll(/['"](routes\/[^'"]+\.tsx)['"]/g))seeds.push('apps/marketing/app/'+m[1]);
+for(const m of src('apps/marketing/app/routes.ts').matchAll(/['"](routes\/[^'"]+\.tsx?)['"]/g))seeds.push('apps/marketing/app/'+m[1]);
 const allowed=p=>/^(?:apps\/marketing\/|packages\/(?:marketing|ui|domain|service-catalogue)\/|packages\/database\/context\.ts$|packages\/auth\/crypto\.ts$|docs\/|tests\/|scripts\/deploy\/optimise-rebuild-images\.mjs$)/.test(p)||seeds.includes(p);
 const forbidden=p=>/\/(?:commercial-application|commercial-recipient|commercial-recover|commercial-start|commercial-session\.server|commercial-application-fields|leasing-cancel|leasing-property|open-home-check-in|rental-application|rental-package|rental-recipient-verify|rental-recover|rental-start|private-scan|managed-rental-policy|temporary-rental-policy)(?:\.tsx?|\/)/.test(p);
 const done=new Set();
