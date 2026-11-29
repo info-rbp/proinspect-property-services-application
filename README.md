@@ -1,27 +1,24 @@
 # ProInspect Property Services Application
 
-Independent public marketing website, imported from the accepted V2 preview source.
+Independent public marketing website. Source baseline: [V2 import](https://github.com/info-rbp/proinspect-property-services-application/commit/0b3bb77fff3c5148d99941d8eb57819f5720df26). The Node.js/Cloud Run migration retains the 271 sitemap entries, 207 editorial review pages, 52 redirects, Contact Us actions, service layouts and existing image assets.
 
-Source: https://github.com/info-rbp/proinspect/commit/989d77cbf93a7dee2837022ba705cdfc6642a9d5
+## Development and verification
 
-Includes all 271 sitemap entries, 207 editorial review pages, 52 canonical redirects, the Contact Us conversion strategy, six-band service layouts, photographs, public property listing presentation and operational handoffs.
-
-## Local development
-
-Use Node.js 22 and pnpm 10.17.1. From the repository root:
+Use Node 22.22.x and pnpm 10.17.1.
 
     pnpm install --frozen-lockfile
     pnpm dev
     pnpm check
     pnpm exec playwright install chromium
-    pnpm test:marketing-v2
+    MARKETING_V2_BUILT=1 pnpm test:marketing-v2
 
-Local website: http://127.0.0.1:5174. Build with pnpm build.
+Local server: http://127.0.0.1:5174. Development performs a build before starting; no hot reload is assumed. Runtime variables are validated at startup. Docker and Cloud Run use the same Node server and compiled assets.
 
-## Boundaries and publication
+    docker build -t proinspect-marketing .
+    docker run --rm -p 8080:8080 -e APP_ENV=local proinspect-marketing
 
-This repository contains the public website only. The operational application remains in info-rbp/proinspect. Legal drafts remain unapproved, public listing data is read-only, enquiry submission is disabled without explicitly configured credentials, and review pages are blocked in production. The existing Cloudflare website and domain are untouched. The preview configuration uses a distinct Worker name and placeholder origins to prevent accidental replacement of the existing preview.
+## Deployment and governance
 
-See docs/IMPORT_MANIFEST.json for exact source file hashes and migration adaptations; docs/PUBLIC_MARKETING_V2.md and docs/PUBLIC_WEBSITE_DESIGN_GUIDE.md retain upstream design context. The original design guide has historical account-registration references superseded by Contact Us.
+See [Google Cloud deployment](docs/GOOGLE_CLOUD_DEPLOYMENT.md) and [Governing Google Cloud architecture](docs/GOOGLE_CLOUD_ARCHITECTURE.md). Initial staging and production candidate profiles are private, noindex, enquiry-disabled, and require an authorised Google Cloud project and identity configuration. No direct operational database or document storage bindings. Production publication and traffic promotion are separate approvals. Historical import automation has been retired; do not re-import over this repository.
 
-The import does not approve services, pricing, legal forms or new subscriptions, nor does it configure Cloudflare credentials or automatic deployment.
+The source design guide and import manifest preserve historical provenance, not current hosting instructions. Existing service and legal approval restrictions remain in force. No Google Cloud resources or domain changes are implied by merging code.

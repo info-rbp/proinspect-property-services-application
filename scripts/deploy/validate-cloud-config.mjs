@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const target=process.argv[2];
+assert.ok(['staging','production'].includes(target));
+const p=JSON.parse(readFileSync(new URL('../../deploy/cloud-run/'+target+'.json',import.meta.url),'utf8'));
+assert.equal(p.service,'proinspect-marketing-'+target);
+assert.equal(p.appEnv,target);assert.equal(p.region,'australia-southeast1');
+assert.equal(p.enquiryEnabled,false);assert.equal(p.indexingEnabled,false);
+assert.equal(p.ingress,target==='production'?'internal-and-cloud-load-balancing':'all');
+assert.equal(p.access,target==='production'?'private-until-cutover':'private');
+assert.ok(Number.isInteger(p.maxInstances)&&p.maxInstances>0&&p.maxInstances<=10);
+process.stdout.write(JSON.stringify(p));

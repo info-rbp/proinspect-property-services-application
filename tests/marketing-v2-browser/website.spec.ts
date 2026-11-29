@@ -1,8 +1,10 @@
 import { mkdirSync,writeFileSync } from 'node:fs';
 import { test,expect } from '@playwright/test';
 import { V2_PAGES,V2_ALIASES } from '../../packages/marketing/public-sitemap-v2';
+test.describe.configure({mode:'serial'});
 import { V2_EDITORIAL } from '../../packages/marketing/v2-editorial';
-test('independent marketing worker serves every authored review page without publishing it',async({request})=>{
+test('independent marketing server serves every authored review page without publishing it',async({request})=>{
+ test.skip(process.env.MARKETING_V2_PRODUCTION==='1');
  test.setTimeout(300000);
  const pages=V2_PAGES.filter(p=>p.mode==='review');
  const evidence:{ref:string;path:string;status:number;noindex:boolean;matches:boolean}[]=[];
@@ -22,6 +24,7 @@ test('independent marketing worker serves every authored review page without pub
  writeFileSync('artifacts/marketing-v2-'+(process.env.MARKETING_V2_HOSTED==='1'?'hosted':'local')+'-routes.json',JSON.stringify(evidence,null,2));
 });
 test('every sitemap alias resolves to its registered canonical destination',async({request})=>{
+ test.skip(process.env.MARKETING_V2_PRODUCTION==='1');
  test.setTimeout(180000);
  for(let i=0;i<V2_ALIASES.length;i+=6){
   await Promise.all(V2_ALIASES.slice(i,i+6).map(async p=>{
@@ -32,6 +35,7 @@ test('every sitemap alias resolves to its registered canonical destination',asyn
  }
 });
 test('mobile and desktop layouts show contact navigation and page-specific content',async({page})=>{
+ test.skip(process.env.MARKETING_V2_PRODUCTION==='1');
  test.setTimeout(300000);
  const refs=['2.2.3','2.4.1','2.9.1.1','3.7.3','4.6.1.2','4.4.1','5.1','7.2.1','10.2.1','11.2.1','11.5.2'];
  mkdirSync('artifacts/marketing-v2-screenshots',{recursive:true});
@@ -49,7 +53,7 @@ test('mobile and desktop layouts show contact navigation and page-specific conte
   }
  }
 });
-test('standalone worker excludes private API and does not invent listing availability',async({request})=>{
+test('standalone server excludes private API and does not invent listing availability',async({request})=>{
  const health=await request.get('/api/health');
  expect(health.ok()).toBeTruthy();
  expect((await health.json()).application).toBe('marketing');
@@ -59,6 +63,7 @@ test('standalone worker excludes private API and does not invent listing availab
 });
 
 test('every registered canonical existing destination renders with a single main heading',async({request})=>{
+ test.skip(process.env.MARKETING_V2_PRODUCTION==='1');
  test.setTimeout(180000);
  const paths=[...new Set(V2_PAGES.filter(p=>p.mode!=='review').map(p=>p.href.split('#')[0]))];
  for(let i=0;i<paths.length;i+=6){
@@ -71,7 +76,7 @@ test('every registered canonical existing destination renders with a single main
  }
 });
 test('hosted preview identity, read-only status and production separation',async({request})=>{
- test.skip(process.env.MARKETING_V2_HOSTED!=='1');
+ test.skip(process.env.MARKETING_V2_HOSTED!=='1'||process.env.MARKETING_V2_PRODUCTION==='1');
  const health=await request.get('/api/health'),body=await health.json();
  expect(body.application).toBe('marketing');
  expect(body.environment).toBe('staging');
@@ -80,6 +85,20 @@ test('hosted preview identity, read-only status and production separation',async
  expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
  const contact=await request.get('/contact');
  expect(await contact.text()).toContain('The enquiry service is not configured in this environment');
- const live=await request.get('https://proinspect.systems/api/health');
- expect((await live.json()).application).toBe('platform');
+ // No cross-origin requests with authenticated staging credentials.
+});
+
+test('server delivers client assets, hydration and rejects unsafe requests',async({page,request})=>{
+ const r=await page.goto('/');expect(r?.ok()).toBeTruthy();
+ const asset=await page.locator('script[type="module"][src]').first().getAttribute('src').catch(()=>null);
+ const scripts=await page.locator('script[type="module"]').count();expect(scripts).toBeGreaterThan(0);
+ const image=page.locator('main img').first();await expect(image).toBeVisible();
+ expect(await image.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBeTruthy();
+ const src=await image.getAttribute('src');if(src?.startsWith('/')){const media=await request.get(src);expect(media.ok()).toBeTruthy();expect(media.headers()['content-type']).toMatch(/^image\//);}
+ if(asset?.startsWith('/'))expect((await request.get(asset)).ok()).toBeTruthy();
+ const head=await request.head('/');expect(head.ok()).toBeTruthy();expect(await head.text()).toBe('');
+ expect((await request.get('/api/staff/private')).status()).toBe(404);
+ expect((await request.get('/assets/does-not-exist.js')).status()).toBe(404);
+ expect((await request.post('/contact',{data:'x'.repeat(20001),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).status()).toBe(413);
+ const contact=await request.get('/contact');expect(contact.headers()['cache-control']).toContain('no-store');expect(await contact.text()).toContain('The enquiry service is not configured in this environment');
 });

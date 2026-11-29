@@ -35,7 +35,7 @@ export async function handlePublicRequest(request:Request, env:Readonly<Record<s
  headers.set('Referrer-Policy','strict-origin-when-cross-origin');
  headers.set('X-Frame-Options','DENY');
  headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');
- if(!response.ok||!shouldIndexPublicPage(url.pathname,url.origin,env.APP_ENV))headers.set('X-Robots-Tag','noindex, nofollow');
+ if(env.INDEXING_ENABLED!=='true'||!response.ok||!shouldIndexPublicPage(url.pathname,url.origin,env.APP_ENV))headers.set('X-Robots-Tag','noindex, nofollow');
  if(!response.ok||url.pathname==='/contact'||url.pathname==='/contact.data'||url.pathname==='/api/health')headers.set('Cache-Control','no-store');
  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }

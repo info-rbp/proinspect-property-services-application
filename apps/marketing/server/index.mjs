@@ -24,7 +24,7 @@ async function staticFile(req,res,url){
  try{
   const info=await stat(file);if(!info.isFile()){plain(res,404,'Not found');return true;}
   const headers={'Content-Type':mime[extname(file)],'Content-Length':String(info.size),'X-Content-Type-Options':'nosniff','Cache-Control':pathname.startsWith('/assets/')?'public, max-age=31536000, immutable':'public, max-age=300'};
-  if(config.env.APP_ENV!=='production')headers['X-Robots-Tag']='noindex, nofollow';
+  if(config.env.INDEXING_ENABLED!=='true'||req.headers.host!==new URL(config.env.APP_ORIGIN).host)headers['X-Robots-Tag']='noindex, nofollow';
   res.writeHead(200,headers);if(req.method==='HEAD')res.end();else await pipeline(createReadStream(file),res);return true;
  }catch{if(!res.headersSent)plain(res,404,'Not found');else res.destroy();return true;}
 }
@@ -49,7 +49,8 @@ const server=createServer(async(req,res)=>{
   // Infrastructure credentials and spoofable proxy identity are not passed to route loaders.
   for(const h of ['authorization','x-serverless-authorization','x-proinspect-client-ip','cf-connecting-ip','x-forwarded-for','x-forwarded-host','x-forwarded-proto'])headers.delete(h);
   const request=new Request(url,{method:req.method,headers,body:req.method==='POST'?await body(req):undefined,signal:controller.signal});
-  const response=await publicRequest(request,config.env,clientAddress(config,req.headers,req.socket.remoteAddress),handler);
+  const requestEnv={...config.env,INDEXING_ENABLED:config.env.INDEXING_ENABLED==='true'&&req.headers.host===new URL(config.env.APP_ORIGIN).host?'true':'false'};
+  const response=await publicRequest(request,requestEnv,clientAddress(config,req.headers,req.socket.remoteAddress),handler);
   const responseHeaders={};
   for(const [key,value] of response.headers)if(key!=='set-cookie')responseHeaders[key]=value;
   const cookies=response.headers.getSetCookie();if(cookies.length)responseHeaders['set-cookie']=cookies;

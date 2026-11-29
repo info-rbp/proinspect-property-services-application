@@ -21,10 +21,12 @@ export function readConfig(input=process.env){
  const build=input.BUILD_SHA??(local?'development':'');
  if(!local&&!/^[a-f0-9]{40}$/.test(build))throw new Error('Hosted environments require an exact BUILD_SHA');
  const enabled=input.ENQUIRY_ENABLED==='true';
+ const indexing=input.INDEXING_ENABLED==='true';
+ if(indexing&&(appEnv!=='production'||appOrigin!=='https://proinspect.systems'))throw new Error('Indexing requires the approved production canonical origin');
  const mode=input.CLIENT_IP_MODE??'disabled';
  if(!['disabled','trusted-lb'].includes(mode))throw new Error('Invalid CLIENT_IP_MODE');
  if(enabled&&(!platform||!input.ENQUIRY_GATEWAY_SECRET||input.ENQUIRY_GATEWAY_SECRET.length<32||(!local&&(mode!=='trusted-lb'||!input.MARKETING_TURNSTILE_SITE_KEY))))throw new Error('Enquiry integration not safely configured');
- const env=Object.freeze({APP_ENV:appEnv,APP_ORIGIN:appOrigin,MARKETING_ORIGIN:marketingOrigin,PLATFORM_ORIGIN:platform,BUILD_SHA:build,ENQUIRY_ENABLED:enabled?'true':'false',
+ const env=Object.freeze({APP_ENV:appEnv,APP_ORIGIN:appOrigin,MARKETING_ORIGIN:marketingOrigin,PLATFORM_ORIGIN:platform,BUILD_SHA:build,ENQUIRY_ENABLED:enabled?'true':'false',INDEXING_ENABLED:indexing?'true':'false',
  ENQUIRY_GATEWAY_SECRET:input.ENQUIRY_GATEWAY_SECRET??'',MARKETING_TURNSTILE_SITE_KEY:enabled?(input.MARKETING_TURNSTILE_SITE_KEY??''):'',
  PCR_LAUNCH_ENABLED:'false',PCR_DISCOUNT_REDEMPTION_ENABLED:'false',PCR_SAMPLE_PUBLICATION_ENABLED:'false'});
  return {port,env,mode};
