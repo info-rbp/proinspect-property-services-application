@@ -1,3 +1,4 @@
+import { onboardingEntry } from '../packages/marketing/onboarding-entry.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { V2_PAGES,V2_ALIASES,V2_PRIMARY,v2ByRef,v2ReviewPath } from '../packages/marketing/public-sitemap-v2.ts';
@@ -29,4 +30,12 @@ test('residential offering has its own canonical page and all header items remai
  const p=v2ByRef('2.1')!;assert.equal(p.href,p.path);assert.equal(p.mode,'review');
  assert.equal(V2_PRIMARY.length,10);assert.deepEqual(V2_PRIMARY.map(p=>p.ref),['2','3','4','5','6','7','8','9','10','11']);
  assert.equal(V2_ALIASES.length,51);
+});
+
+test('onboarding entry is staging only and forwards no arbitrary query data',()=>{
+ const target=new URL('https://onboarding-staging.example.com');
+ assert.deepEqual(onboardingEntry('staging',target,'https://marketing.example.com/onboarding?sector=co-living&returnTo=https://evil.example&token=do-not-forward'),{status:302,location:'https://onboarding-staging.example.com/co-living'});
+ assert.equal(onboardingEntry('production',target,'https://marketing.example.com/onboarding').status,404);
+ assert.equal(onboardingEntry('staging',null,'https://marketing.example.com/onboarding').status,503);
+ for(const sector of ['//evil.example','__proto__','https://evil.example','../contact',''])assert.equal(onboardingEntry('local',target,'http://localhost/onboarding?sector='+encodeURIComponent(sector)).status,400);
 });

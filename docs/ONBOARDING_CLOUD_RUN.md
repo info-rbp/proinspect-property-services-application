@@ -51,7 +51,7 @@ Existing operational schema in prior Cloudflare platform includes users, session
     docker build --platform linux/amd64 -f apps/onboarding/Dockerfile -t proinspect-onboarding:local .
     docker run --rm -p 8081:8080 -e APP_ENV=local -e APP_ORIGIN=http://127.0.0.1:8081 proinspect-onboarding:local
 
-Marketing local preview: set ONBOARDING_ORIGIN=http://127.0.0.1:8081 when starting marketing on port 5174; set MARKETING_ORIGIN=http://127.0.0.1:5174 when starting onboarding if a contact handover is needed. Confirm /onboarding?sector=co-living redirects to /co-living; unknown sector 400; no arbitrary destination or data forwarding. Check mobile/desktop, keyboard, all six steps, occupant branch, refresh reset and no network mutation. Health at /api/health reports source/environment and explicitly transactionsEnabled=false.
+Marketing local preview: set ONBOARDING_ORIGIN=http://127.0.0.1:8081 when starting marketing on port 5174; set MARKETING_ORIGIN=http://127.0.0.1:5174 when starting onboarding if a contact handover is needed. Confirm /onboarding?sector=co-living redirects to /co-living; unknown sector 400; no arbitrary destination or data forwarding. The existing local Playwright suite includes separate onboarding browser tests for all six journeys, mobile overflow, review, refresh reset, invitation-only branching, and no mutation requests. Check desktop and keyboard accessibility during visual acceptance. Health at /api/health reports source/environment and explicitly transactionsEnabled=false.
 
 ## Private Google Cloud staging release (not provisioned)
 
