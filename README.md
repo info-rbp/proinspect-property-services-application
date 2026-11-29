@@ -26,3 +26,7 @@ The source design guide and import manifest preserve historical provenance, not 
 ## Production publication
 
 See [production sitemap acceptance](docs/PRODUCTION_V2_PUBLICATION.md). All top-level header items are flat links; descendants are listed within their parent pages. Contact Us uses the published business email until the signed enquiry gateway is safely configured.
+
+## Onboarding Portal (development foundation)
+
+The separate Node.js onboarding application in `apps/onboarding` provides six interactive planning journeys, scoped to local/private staging. Run `pnpm dev:onboarding` (port 8081) and `pnpm test:onboarding`. Build it independently with `docker build -f apps/onboarding/Dockerfile .`. The optional marketing `ONBOARDING_ORIGIN` setting enables a staging-only footer entry and allowlisted sector handover. No customer records, database access, agreements, bookings or payments are created. See [Onboarding Cloud Run implementation and integration plan](docs/ONBOARDING_CLOUD_RUN.md).

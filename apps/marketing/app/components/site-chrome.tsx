@@ -14,7 +14,7 @@ export function MarketingHeader() {
   </nav></div>
  </header></div></div>;
 }
-export function MarketingFooter(_props: { appOrigin?: string } = {}) {
+export function MarketingFooter(props: { appOrigin?: string; onboardingPreview?: boolean } = {}) {
   return (
     <footer className="site-footer mkt-site-footer">
       <div className="site-container">
@@ -32,6 +32,7 @@ export function MarketingFooter(_props: { appOrigin?: string } = {}) {
             <Link to="/help-centre">Help Centre</Link>
             <Link to="/about">About Us</Link>
             <Link to="/contact">Contact Us</Link>
+            {props.onboardingPreview && <Link to="/onboarding" reloadDocument>Onboarding preview</Link>}
           </nav>
         </div>
         <div className="mkt-footer-bottom pi-footer-legal">
