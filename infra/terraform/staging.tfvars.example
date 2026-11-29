@@ -1,0 +1,5 @@
+project_id  = "replace-with-staging-project-id"
+environment = "staging"
+region      = "australia-southeast1"
+# After production bootstrap, set actual production identities (not example values):
+production_image_readers = []

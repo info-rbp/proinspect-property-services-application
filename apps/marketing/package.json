@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5174",
+    "dev": "pnpm build && pnpm preview",
     "build": "node ../../scripts/deploy/optimise-rebuild-images.mjs && react-router build",
-    "preview": "vite preview --port 5174",
-    "deploy": "wrangler deploy"
+    "preview": "PORT=5174 APP_ENV=local node server/index.mjs",
+    "start": "node server/index.mjs"
   }
 }

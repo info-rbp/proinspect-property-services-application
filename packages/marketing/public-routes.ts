@@ -1,3 +1,4 @@
+import { CANONICAL_ORIGIN } from './site-origin.ts';
 import { retiredPublicPath } from '../domain/residential-policy.ts';
 import { PUBLIC_LEGAL_APPROVAL, type PublicLegalKey } from './legal-drafts.ts';
 import { RESIDENTIAL_SUPPORT_COMMERCIAL_APPROVED } from './pricing-publication.ts';
@@ -27,7 +28,7 @@ export function shouldIndexPublicPage(pathname: string, requestOrigin: string, a
   const key = pathname.slice(1) as PublicLegalKey;
   if (Object.prototype.hasOwnProperty.call(PUBLIC_LEGAL_APPROVAL, key) && !PUBLIC_LEGAL_APPROVAL[key].approved) return false;
   return appEnv === 'production' &&
-    requestOrigin === 'https://proinspect.systems' && isPublicSitePath(pathname);
+    requestOrigin === CANONICAL_ORIGIN && isPublicSitePath(pathname);
 }
 /** Render private applicant, check-in and cancellation journeys with marketing chrome without indexing them. */
 export function isMarketingStylePath(pathname: string): boolean {

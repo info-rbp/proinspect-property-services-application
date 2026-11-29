@@ -1,0 +1,15 @@
+{
+  "service": "proinspect-marketing-production",
+  "region": "australia-southeast1",
+  "appEnv": "production",
+  "cpu": "1",
+  "memory": "512Mi",
+  "minInstances": 0,
+  "maxInstances": 10,
+  "concurrency": 40,
+  "timeout": "60s",
+  "ingress": "internal-and-cloud-load-balancing",
+  "access": "private-until-cutover",
+  "enquiryEnabled": false,
+  "indexingEnabled": false
+}

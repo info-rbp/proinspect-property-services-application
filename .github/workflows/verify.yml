@@ -1,17 +1,18 @@
-name: Standalone marketing verification
+name: Node and Cloud Run container verification
 on:
   push:
-    branches: [main]
-    paths: ['apps/marketing/**', 'packages/**', 'tests/**', 'package.json', 'pnpm-lock.yaml', 'playwright.marketing-v2.config.ts', 'tsconfig.json']
+    branches: [main, migration/google-cloud-run]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  check:
-    if: github.repository == 'info-rbp/proinspect-property-services-application'
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,13 +20,32 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.22.0'
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm exec playwright install --with-deps chromium
-      - env:
+      - name: Node HTTP server acceptance
+        env:
           MARKETING_V2_BUILT: '1'
         run: pnpm test:marketing-v2
+      - name: Build exact Linux container
+        run: docker build --platform linux/amd64 -t proinspect-marketing:ci .
+      - name: Container staging acceptance
+        run: |
+          docker run -d --rm --name marketing-ci -p 127.0.0.1:5174:8080 -e APP_ENV=local -e APP_ORIGIN=http://127.0.0.1:5174 proinspect-marketing:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/api/health && break; sleep 1; done
+          MARKETING_V2_EXTERNAL=1 pnpm test:marketing-v2
+          docker stop marketing-ci
+      - name: Container production publication gate
+        run: |
+          docker run -d --rm --name marketing-prod-ci -p 127.0.0.1:5174:8080 -e APP_ENV=production -e APP_ORIGIN=https://proinspect.systems -e BUILD_SHA="$GITHUB_SHA" proinspect-marketing:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/api/health && break; sleep 1; done
+          MARKETING_V2_EXTERNAL=1 MARKETING_V2_PRODUCTION=1 pnpm test:marketing-v2
+          docker stop marketing-prod-ci
+      - name: Validate deployment profiles
+        run: |
+          node scripts/deploy/validate-cloud-config.mjs staging
+          node scripts/deploy/validate-cloud-config.mjs production
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -34,3 +54,18 @@ jobs:
             artifacts/marketing-v2*
             test-results/
           retention-days: 14
+      - if: always()
+        run: docker rm -f marketing-ci marketing-prod-ci 2>/dev/null || true
+  infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.11.4'
+      - run: terraform -chdir=infra/terraform init -backend=false
+      - run: terraform -chdir=infra/terraform validate
+      - run: bash -n scripts/deploy/cloud-run.sh
