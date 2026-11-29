@@ -1,158 +1,18 @@
-import { V2_PRIMARY, V2_SECONDARY, v2ReviewPath } from '../../../../packages/marketing/public-sitemap-v2';
-import { useEffect, useRef, useState } from 'react';
+import { V2_PRIMARY } from '../../../../packages/marketing/public-sitemap-v2';
 import { Link, useLocation } from 'react-router';
-import {
-  PUBLIC_NAVIGATION,
-  SECONDARY_NAVIGATION,
-  activePublicCategory,
-} from '../../../../packages/marketing/public-navigation';
-export function MarketingHeader({ appOrigin = '', preview = false }: { appOrigin?: string; preview?: boolean }) {
-  const location = useLocation();
-  const { pathname } = location;
-  const mobileMenu = useRef<HTMLDetailsElement>(null);
-  const header = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<string | null>(null);
-
-  const standalone = Boolean(appOrigin);
-  const navItems = standalone ? V2_PRIMARY.map(p=>({label:p.title,href:p.href})) : PUBLIC_NAVIGATION.filter(item=>item.href!=='/contact');
-  const active = activePublicCategory(pathname);
-  const current = (href: string) =>
-    pathname.replace(/\/+$/, '') === href ? 'page' : active === href ? 'location' : undefined;
-  useEffect(() => {
-    setOpen(null);
-    if (mobileMenu.current) mobileMenu.current.open = false;
-  }, [location.key]);
-  useEffect(() => {
-    const outside = (event: PointerEvent) => {
-      if (!header.current?.contains(event.target as Node)) {
-        setOpen(null);
-        if (mobileMenu.current) mobileMenu.current.open = false;
-      }
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (open) {
-        header.current?.querySelector<HTMLButtonElement>('[aria-controls="' + open + '"]')?.focus();
-        setOpen(null);
-      } else if (mobileMenu.current?.open) {
-        mobileMenu.current.open = false;
-        mobileMenu.current.querySelector('summary')?.focus();
-      }
-    };
-    const resize = () => {
-      setOpen(null);
-      if (mobileMenu.current) mobileMenu.current.open = false;
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    window.addEventListener('resize', resize);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
-      window.removeEventListener('resize', resize);
-    };
-  }, [open]);
-  const items = (mode: string) =>
-    navItems.map((item) => {
-      const children = (standalone ? V2_SECONDARY : SECONDARY_NAVIGATION)[item.href]?.filter(p=>!standalone||preview||!v2ReviewPath(p.href));
-      const id = mode + '-' + item.href.slice(1) + '-pages';
-      return (
-        <div
-          className="pi-nav-group"
-          key={item.href}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node) && open === id)
-              setOpen(null);
-          }}
-        >
-          <div className="pi-nav-top">
-            <Link to={item.href} aria-current={current(item.href)} onClick={() => setOpen(null)}>
-              {item.label}
-            </Link>
-            {Boolean(children?.length) && (
-              <button
-                type="button"
-                className="pi-nav-toggle"
-                aria-label={item.label + ' pages'}
-                aria-expanded={open === id}
-                aria-controls={id}
-                onClick={() => setOpen(open === id ? null : id)}
-                onKeyDown={(event) => {
-                  if (event.key === 'ArrowDown') {
-                    event.preventDefault();
-                    setOpen(id);
-                    requestAnimationFrame(() =>
-                      document.getElementById(id)?.querySelector('a')?.focus(),
-                    );
-                  }
-                }}
-              >
-                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                  <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </button>
-            )}
-          </div>
-          {Boolean(children?.length) && (
-            <div className="pi-nav-submenu" id={id} hidden={open !== id}>
-              {children?.map((child) => (
-                <Link
-                  key={child.label+'-'+child.href}
-                  to={child.href}
-                  onClick={() => {
-                    setOpen(null);
-                    if (mobileMenu.current) mobileMenu.current.open = false;
-                  }}
-                >
-                  {child.label}
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      );
-    });
-  return (
-    <div className="mkt-header-wrap" ref={header}>
-      <div className="site-container">
-        <header className="site-header mkt-site-header">
-          <div className="mkt-header-identity">
-            <Link
-              className="brand mkt-brand"
-              to="/"
-              aria-label="ProInspect home"
-              aria-current={pathname === '/' ? 'page' : undefined}
-            >
-              ProInspect<span>PROPERTY SERVICES</span>
-            </Link>
-            <div className="mkt-header-actions">
-              <Link className="button mkt-header-book" to="/contact">
-                Contact Us
-              </Link>
-            </div>
-          </div>
-          <div className="mkt-header-navigation">
-            <nav className="site-links mkt-site-links" aria-label="Primary navigation">
-              {items('desktop')}
-            </nav>
-            <details
-              className="marketing-menu"
-              ref={mobileMenu}
-              onToggle={(event) => {
-                if (!event.currentTarget.open) setOpen(null);
-              }}
-            >
-              <summary aria-label="Site menu">
-                <span aria-hidden="true">☰</span>
-                <span>Menu</span>
-              </summary>
-              <nav aria-label="Mobile site navigation">{items('mobile')}</nav>
-            </details>
-          </div>
-        </header>
-      </div>
-    </div>
-  );
+import { activePublicCategory } from '../../../../packages/marketing/public-navigation';
+/** Flat top-level navigation; descendants are discovered within their parent pages. */
+export function MarketingHeader() {
+ const {pathname}=useLocation(),active=activePublicCategory(pathname);
+ return <div className="mkt-header-wrap"><div className="site-container"><header className="site-header mkt-site-header">
+  <div className="mkt-header-identity">
+   <Link className="brand mkt-brand" to="/" aria-label="ProInspect home" aria-current={pathname==='/'?'page':undefined}>ProInspect<span>PROPERTY SERVICES</span></Link>
+   <div className="mkt-header-actions"><Link className="button mkt-header-book" to="/contact" aria-current={pathname==='/contact'?'page':undefined}>Contact Us</Link></div>
+  </div>
+  <div className="mkt-header-navigation"><nav className="site-links mkt-site-links pi-flat-nav" aria-label="Primary navigation">
+   {V2_PRIMARY.map(item=><Link key={item.ref} to={item.href} aria-current={pathname.replace(/\/+$/,'')===item.href?'page':active===item.href?'location':undefined}>{item.title}</Link>)}
+  </nav></div>
+ </header></div></div>;
 }
 export function MarketingFooter(_props: { appOrigin?: string } = {}) {
   return (

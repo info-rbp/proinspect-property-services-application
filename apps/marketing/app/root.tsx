@@ -31,9 +31,10 @@ import { MarketingHeader, MarketingFooter } from './components/site-chrome';
 export function loader({ request, context }: LoaderFunctionArgs) {
   const env = context.get(runtimeContext).env as Record<string, string>;
   const path = new URL(request.url).pathname.replace(/\.data$/, '').replace(/\/$/, '');
-  const editorialPreview = env.APP_ENV !== 'production' && ['GET','HEAD'].includes(request.method) && v2EditorialPath(path);
-  const retired = editorialPreview ? null : residentialPublicResponse(request); if (retired) throw retired;
-  return { appOrigin: env.PLATFORM_ORIGIN || 'https://app.proinspect.systems', preview: env.APP_ENV !== 'production' };
+  // Exact registered public editorial/alias GET and HEAD only; not an operational entitlement.
+  const publishedEditorial = ['GET','HEAD'].includes(request.method) && v2EditorialPath(path);
+  const retired = publishedEditorial ? null : residentialPublicResponse(request); if (retired) throw retired;
+  return { appOrigin: env.PLATFORM_ORIGIN || 'https://app.proinspect.systems' };
 }
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -56,13 +57,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 export default function Root() {
-  const { appOrigin, preview } = useLoaderData<typeof loader>();
+  const { appOrigin } = useLoaderData<typeof loader>();
   return (
     <>
-      <MarketingHeader appOrigin={appOrigin} preview={preview} />
+      <MarketingHeader />
       <main id="main" tabIndex={-1}>
         <Outlet context={{ appOrigin }} />
-        <V2LandingLinks preview={preview} />
+        <V2LandingLinks placement="after-content" />
       </main>
       <MarketingFooter appOrigin={appOrigin} />
     </>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { V2LandingLinks } from './v2-landing-links';
 import type { ReactNode } from 'react';
 import { BrandImage, type BrandImageKey } from './brand-image';
 
@@ -28,7 +29,7 @@ export function EditorialHero({
   band?: string;
 }) {
   return (
-    <header data-public-band={band} className={'pi-editorial-hero' + (home ? ' pi-editorial-hero-home' : '') + (band === 'service-hero' ? ' pi-service-detail-hero' : '')}>
+    <><header data-public-band={band} className={'pi-editorial-hero' + (home ? ' pi-editorial-hero-home' : '') + (band === 'service-hero' ? ' pi-service-detail-hero' : '')}>
       <div className="site-container">
         {!home && (
           <nav className="pi-breadcrumbs" aria-label="Breadcrumb">
@@ -70,7 +71,7 @@ export function EditorialHero({
           </div>
         </div>
       </div>
-    </header>
+    </header><V2LandingLinks placement="after-hero"/></>
   );
 }
 

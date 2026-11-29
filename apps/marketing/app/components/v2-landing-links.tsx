@@ -1,12 +1,42 @@
 import { useLocation } from 'react-router';
-import { V2_PAGES, v2Children } from '../../../../packages/marketing/public-sitemap-v2';
+import { V2_PAGES, V2_PRIMARY, v2Children } from '../../../../packages/marketing/public-sitemap-v2';
 import { editorialFor } from '../../../../packages/marketing/v2-editorial';
 import { ServiceSection, ServiceTiles } from './service-page';
-export function V2LandingLinks({preview}:{preview:boolean}){
- const {pathname}=useLocation();
- const page=V2_PAGES.find(p=>p.mode==='existing'&&p.href===pathname&&v2Children(p.ref).length>0);
+import type { BrandImageKey } from './brand-image';
+const images:Record<string,BrandImageKey>={'2':'residential','3':'commercial','4':'co-living','5':'maintenance','6':'construction','7':'modular','8':'leasing','9':'leasing','10':'subscription-care','11':'innovation'};
+const descriptions:Record<string,string>={
+ '2.2':'Explore incoming, routine, follow-up and outgoing inspection records.',
+ '2.3':'Explore advertised inspections, private viewings, photography and marketing support.',
+ '2.4':'Explore application, tenancy agreement and move-in support.',
+ '2.5':'Discuss maintenance attendance, approved works and supporting records.',
+ '2.6':'Explore keys, authorised access and property attendance.',
+ '2.7':'Prepare for vacate and document the property condition.',
+ '2.8':'Explore administrative support and records for security bonds.',
+ '2.10':'Discuss eviction support, referrals and abandoned goods within lawful authority.',
+ '4.2':'Explore shared living, property suitability and ongoing support.',
+ '4.3':'Explore flexible working spaces and potential shared facilities.',
+ '7.7':'Tell us about your modular project and request an initial discussion.',
+ '9.1':'Browse published properties and filter by the type of space you need.',
+ '9.2':'Open an advertised listing for its details and available next steps.',
+ '10.7':'Review existing subscription terms and their approval status.',
+ '11.1':'Learn what ProInspect does, who we support and where we operate.',
+ '11.2':'Find guidance organised by service and customer needs.',
+ '11.3':'Explore property guides and resources across the service divisions.',
+ '11.5':'Contact us about your property or request a discovery call.',
+ '11.5.1':'Choose an available enquiry channel to discuss your requirements.'
+};
+/** The owner sitemap is the authoritative source for every immediate child.
+ * Primary directories follow their hero; supporting existing pages keep their
+ * original content and show their exact immediate children after it. */
+export function V2LandingLinks({placement}:{placement:'after-hero'|'after-content'}){
+ const pathname=useLocation().pathname.replace(/\/+$/,'')||'/';
+ const primary=V2_PRIMARY.find(p=>p.href===pathname);
+ if(placement==='after-hero'&&!primary||placement==='after-content'&&primary)return null;
+ const page=primary??V2_PAGES.find(p=>p.mode==='existing'&&p.href===pathname&&v2Children(p.ref).length>0);
  if(!page)return null;
- const children=v2Children(page.ref).filter(p=>preview||!V2_PAGES.some(r=>r.mode==='review'&&r.path===p.href));
+ const children=v2Children(page.ref);
  if(!children.length)return null;
- return <ServiceSection eyebrow={page.title} title="Explore this section" neutral><ServiceTiles items={children.map(p=>({title:p.title,copy:editorialFor(p)?.lead??('Explore '+p.title+' and the existing information.'),href:p.href,action:'Explore '+p.title}))}/></ServiceSection>;
+ return <div data-sitemap-section={page.ref}><ServiceSection id={'section-'+page.ref.replaceAll('.','-')} eyebrow={page.title} title={'Explore '+page.title} neutral>
+ <ServiceTiles items={children.map(p=>({title:p.title,copy:editorialFor(p)?.lead??descriptions[p.ref]??('Find guidance about '+p.title.toLowerCase()+' and the relevant next steps.'),href:p.href,action:'Explore '+p.title,...(primary?{image:images[p.ref.split('.')[0]]}:{} )}))}/>
+ </ServiceSection></div>;
 }
