@@ -17,7 +17,9 @@ test('production serves every registered sitemap entry and preserves indexing an
  mkdirSync('artifacts',{recursive:true});writeFileSync('artifacts/marketing-v2-production-coverage.json',JSON.stringify(evidence,null,2));
  const robots=await request.get('/robots.txt');expect(await robots.text()).toContain('Disallow: /');
  const h=await request.get('/api/health');expect((await h.json()).environment).toBe('production');
- for(const path of ['/services/commercial-property-inspection','/book/COM-123','/strata'])expect((await request.get(path)).status(),path).toBe(410);
+ for(const path of ['/services/commercial-property-inspection','/strata'])expect((await request.get(path)).status(),path).toBe(410);
+ // Operational booking routes do not exist in the independent marketing router.
+ expect((await request.get('/book/COM-123')).status()).toBe(404);
  for(const path of ['/api/auth/start','/api/staff/leasing','/api/public/enquiries'])expect((await request.post(path,{data:{synthetic:true}})).status(),path).toBe(404);
  for(const path of ['/commercial/property-inspections','/construction/how-it-works','/subscriptions'])expect((await request.post(path,{data:{synthetic:true}})).status(),path).toBe(405);
  const contact=await request.post('/contact',{headers:{Origin:'https://proinspect.systems','Content-Type':'application/x-www-form-urlencoded'},data:'name=synthetic'});expect(contact.status()).toBe(503);
