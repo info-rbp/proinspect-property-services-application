@@ -10,14 +10,15 @@
     "dev": "pnpm --filter @proinspect/marketing dev",
     "build": "pnpm --filter @proinspect/marketing build",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/public-marketing-v2.test.ts tests/node-runtime.test.mjs tests/tenant-portal.test.mjs",
+    "test": "node --experimental-strip-types --test tests/public-marketing-v2.test.ts tests/node-runtime.test.mjs tests/tenant-portal.test.mjs tests/tenant-core.test.mjs",
     "test:marketing-v2": "playwright test --config playwright.marketing-v2.config.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "start": "pnpm --filter @proinspect/marketing start",
     "dev:tenant": "node apps/tenant-portal/index.mjs",
     "tenant:invite": "node apps/tenant-portal/index.mjs invite",
-    "test:tenant": "node --test tests/tenant-portal.test.mjs",
-    "test:tenant:browser": "playwright test --config playwright.tenant-portal.config.mjs"
+    "test:tenant": "node --test tests/tenant-portal.test.mjs tests/tenant-core.test.mjs",
+    "test:tenant:browser": "playwright test --config playwright.tenant-portal.config.mjs",
+    "start:tenant:staging": "node apps/tenant-portal/hosted.mjs"
   },
   "dependencies": {
     "jose": "6.2.18",
