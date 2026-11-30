@@ -24,3 +24,7 @@ CREATE TRIGGER IF NOT EXISTS event_no_delete BEFORE DELETE ON events BEGIN SELEC
 CREATE TRIGGER IF NOT EXISTS issued_proposal_content_guard BEFORE UPDATE OF scope,total_cents,currency,payment_required,terms_version,content_hash,author_id,version,application_id ON proposals BEGIN SELECT RAISE(ABORT,'Immutable proposal content'); END;
 CREATE TRIGGER IF NOT EXISTS acceptance_no_update BEFORE UPDATE ON agreement_receipts BEGIN SELECT RAISE(ABORT,'Immutable acceptance'); END;
 CREATE TRIGGER IF NOT EXISTS acceptance_no_delete BEFORE DELETE ON agreement_receipts BEGIN SELECT RAISE(ABORT,'Immutable acceptance'); END;
+
+CREATE TABLE IF NOT EXISTS review_decisions(id TEXT PRIMARY KEY, application_id TEXT NOT NULL REFERENCES applications(id), actor_id TEXT NOT NULL REFERENCES actors(id), revision INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS review_no_update BEFORE UPDATE ON review_decisions BEGIN SELECT RAISE(ABORT,'Immutable review'); END;
+CREATE TRIGGER IF NOT EXISTS review_no_delete BEFORE DELETE ON review_decisions BEGIN SELECT RAISE(ABORT,'Immutable review'); END;

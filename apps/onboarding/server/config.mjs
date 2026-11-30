@@ -1,3 +1,4 @@
+import {isAbsolute} from 'node:path';
 export function origin(value,{local=false,optional=false}={}){
  if(!value&&optional)return '';
  let u;try{u=new URL(value);}catch{throw Error('A valid origin is required');}
@@ -18,5 +19,8 @@ export function readConfig(input=process.env){
  const source=input.BUILD_SHA??(local?'development':'');
  if(!local&&!/^[a-f0-9]{40}$/.test(source))throw Error('Hosted staging requires exact BUILD_SHA');
  if(input.ONBOARDING_TRANSACTIONS_ENABLED==='true')throw Error('Transactional onboarding is not implemented or approved');
- return Object.freeze({port,environment,appOrigin,marketingOrigin,platformOrigin,source});
+ const lab=input.ONBOARDING_LAB_ENABLED==='true';
+ const labDb=input.ONBOARDING_LAB_DB??'';
+ if(lab&&(!local||input.K_SERVICE||!['localhost','127.0.0.1','[::1]'].includes(new URL(appOrigin).hostname)||(!isAbsolute(labDb)&&labDb!==':memory:')))throw Error('Synthetic lab requires explicit local loopback origin and absolute database path');
+ return Object.freeze({port,environment,appOrigin,marketingOrigin,platformOrigin,source,lab,labDb});
 }

@@ -106,16 +106,17 @@ export function parseField(f,value){
  if(f.format==='postcode'&&!/^\d{4}$/.test(v))return {error:'Enter four digits'};
  return {value:v};
 }
-export function validateStep(sector,id,answers,changes,operational=true){
+export function validateStep(sector,id,answers,changes,operational=true,partial=false){
+ if(!changes||typeof changes!=='object'||Array.isArray(changes))return {errors:{step:'Invalid step'}};
  const s=stepsFor(sector,{...answers,...changes},operational).find(x=>x.id===id);
- if(!s||id==='review'||!changes||typeof changes!=='object'||Array.isArray(changes))return {errors:{step:'Invalid step'}};
+ if(!s||id==='review')return {errors:{step:'Invalid step'}};
  const errors={},values={};
  for(const k of Object.keys(changes))if(!s.fields.some(f=>f.id===k))errors[k]='Unexpected field';
- for(const f of s.fields){const r=parseField(f,changes[f.id]);if(r.error)errors[f.id]=r.error;else values[f.id]=r.value;}
+ for(const f of s.fields){const r=parseField(partial?{...f,required:false}:f,changes[f.id]);if(r.error)errors[f.id]=r.error;else values[f.id]=r.value;}
  const a={...answers,...values};
  if(id==='configuration'){
-  if(sector==='residential'&&a.ensuites>a.bathrooms)errors.ensuites='Ensuites cannot exceed bathrooms';
-  if(sector==='co-living'&&a.ensuites>a.rooms)errors.ensuites='Ensuites cannot exceed rooms';
+  if(sector==='residential'&&Number.isInteger(a.ensuites)&&Number.isInteger(a.bathrooms)&&a.ensuites>a.bathrooms)errors.ensuites='Ensuites cannot exceed bathrooms';
+  if(sector==='co-living'&&Number.isInteger(a.ensuites)&&Number.isInteger(a.rooms)&&a.ensuites>a.rooms)errors.ensuites='Ensuites cannot exceed rooms';
   if(sector==='co-working'&&[a.offices,a.desks,a.flex,a.meetingRooms].every(n=>n===0))errors.offices='Provide at least one workspace';
   if(a.commence&&a.completion&&a.completion<a.commence)errors.completion='Completion must be on or after commencement';
  }
