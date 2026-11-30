@@ -34,7 +34,7 @@ export function loader({ request, context }: LoaderFunctionArgs) {
   // Exact registered public editorial/alias GET and HEAD only; not an operational entitlement.
   const publishedEditorial = ['GET','HEAD'].includes(request.method) && v2EditorialPath(path);
   const retired = publishedEditorial ? null : residentialPublicResponse(request); if (retired) throw retired;
-  return { appOrigin: env.PLATFORM_ORIGIN || 'https://app.proinspect.systems', onboardingPreview: ['local','staging'].includes(env.APP_ENV) && !!env.ONBOARDING_ORIGIN };
+  return { appOrigin: env.APP_ORIGIN };
 }
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -57,7 +57,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 export default function Root() {
-  const { appOrigin, onboardingPreview } = useLoaderData<typeof loader>();
+  const { appOrigin } = useLoaderData<typeof loader>();
   return (
     <>
       <MarketingHeader />
@@ -65,7 +65,7 @@ export default function Root() {
         <Outlet context={{ appOrigin }} />
         <V2LandingLinks placement="after-content" />
       </main>
-      <MarketingFooter appOrigin={appOrigin} onboardingPreview={onboardingPreview} />
+      <MarketingFooter />
     </>
   );
 }

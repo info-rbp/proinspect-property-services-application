@@ -7,7 +7,9 @@ export async function api(path,{method='GET',body,key}={}){
  const fingerprint=method+' '+path+' '+JSON.stringify(body??{});
  const retryKey=method==='GET'?undefined:key??pendingKeys.get(fingerprint)??crypto.randomUUID();
  if(method!=='GET')pendingKeys.set(fingerprint,retryKey);
- const response=await fetch('/api/v1'+path,{method,credentials:'same-origin',cache:'no-store',headers:method==='GET'?{Accept:'application/json'}:{Accept:'application/json','Content-Type':'application/json','Idempotency-Key':retryKey},body:method==='GET'?undefined:JSON.stringify(body??{})});
+ const unified=document.querySelector('meta[name="workspace-csrf"]');
+ const base=unified?'/onboarding/api':'/api/v1';
+ const response=await fetch(base+path,{method,credentials:'same-origin',cache:'no-store',headers:method==='GET'?{Accept:'application/json'}:{Accept:'application/json','Content-Type':'application/json','Idempotency-Key':retryKey,...(unified?{'X-CSRF-Token':unified.content}:{})},body:method==='GET'?undefined:JSON.stringify(body??{})});
  let data;try{data=await response.json();}catch{throw Error('Service unavailable. Reload to check whether the previous request completed.');}
  if(!response.ok){if(response.status<500)pendingKeys.delete(fingerprint);throw Object.assign(Error(data.error?.message??'Request failed'),{code:data.error?.code,details:data.error?.details,status:response.status});}
  pendingKeys.delete(fingerprint);return data;

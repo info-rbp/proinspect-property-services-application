@@ -8,8 +8,8 @@ export async function handlePublicRequest(request:Request, env:Readonly<Record<s
  const url=new URL(request.url);
  let response:Response;
  if(url.pathname==='/api/health'){
-  response=['GET','HEAD'].includes(request.method)?Response.json({ok:true,application:'marketing',environment:env.APP_ENV,source:env.BUILD_SHA},{headers:{'Cache-Control':'no-store'}}):new Response('Method not allowed',{status:405});
- }else if(['GET','HEAD'].includes(request.method)&&['/client','/signin','/open-home/check-in','/rental-application/recover'].includes(url.pathname)){
+  response=['GET','HEAD'].includes(request.method)?Response.json({ok:true,application:'marketing',environment:env.APP_ENV,source:env.BUILD_SHA,sourceOrigin:env.SOURCE_ORIGIN,release:env.RELEASE,fingerprint:env.RELEASE_FINGERPRINT},{headers:{'Cache-Control':'no-store'}}):new Response('Method not allowed',{status:405});
+ }else if(['GET','HEAD'].includes(request.method)&&['/open-home/check-in','/rental-application/recover'].includes(url.pathname)){
   const origin=platformOrigin(env.PLATFORM_ORIGIN,request.url);
   response=origin?Response.redirect(new URL(url.pathname,origin),302):new Response('The separate application is not configured for this preview.',{status:503});
  }else if(url.pathname.startsWith('/api/')){

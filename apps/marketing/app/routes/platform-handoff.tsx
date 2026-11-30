@@ -5,6 +5,7 @@ const allowed=new Set(['/client','/signin','/open-home/check-in','/rental-applic
 export function loader({request,context}:LoaderFunctionArgs){
  const env=context.get(runtimeContext).env as Record<string,string>,url=new URL(request.url);
  const path=url.pathname.replace(/\.data$/,'').replace(/\/$/,'');
+ if(['/client','/tenant','/account','/admin','/signin'].includes(path))return redirectDocument(path,302);
  if(!allowed.has(path))throw new Response('Not found',{status:404});
  const target=platformOrigin(env.PLATFORM_ORIGIN,request.url);
  if(!target)throw new Response('The separate operational application is not configured for this preview.',{status:503,headers:{'X-Robots-Tag':'noindex, nofollow'}});

@@ -39,7 +39,7 @@ gcloud run deploy "$service" --quiet --project="$GCP_PROJECT_ID" --region="$regi
  --min-instances="$(jq -r .minInstances <<< "$p")" --max-instances="$(jq -r .maxInstances <<< "$p")" \
  --concurrency="$(jq -r .concurrency <<< "$p")" --timeout="$(jq -r .timeout <<< "$p")" \
  --ingress="$(jq -r .ingress <<< "$p")" --labels="source-sha=$GITHUB_SHA,application=marketing,environment=$target" \
- --set-env-vars="APP_ENV=$target,APP_ORIGIN=$APP_ORIGIN,MARKETING_ORIGIN=$APP_ORIGIN,PLATFORM_ORIGIN=${PLATFORM_ORIGIN:-},BUILD_SHA=$GITHUB_SHA,ENQUIRY_ENABLED=false,INDEXING_ENABLED=false,CLIENT_IP_MODE=disabled" \
+ --update-env-vars="APP_ENV=$target,APP_ORIGIN=$APP_ORIGIN,MARKETING_ORIGIN=$APP_ORIGIN,PLATFORM_ORIGIN=${PLATFORM_ORIGIN:-},BUILD_SHA=$GITHUB_SHA,ENQUIRY_ENABLED=false,INDEXING_ENABLED=false,CLIENT_IP_MODE=disabled" \
  "${flags[@]}"
 check_private
 state="$(gcloud run services describe "$service" --project="$GCP_PROJECT_ID" --region="$region" --format=json)"

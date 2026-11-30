@@ -26,13 +26,19 @@
     "tenant:jobs:staging": "node apps/tenant-portal/job-runner.mjs",
     "dev:admin": "APP_ENV=local PORT=8082 node apps/admin/server/index.mjs",
     "test:admin": "node --check apps/admin/public/app.mjs && node --test apps/admin/tests/*.test.mjs",
-    "test:admin-browser": "playwright test --config playwright.admin.config.mjs"
+    "test:admin-browser": "playwright test --config playwright.admin.config.mjs",
+    "test:workspaces": "node --test tests/workspaces/*.test.mjs",
+    "test:workspaces:browser": "playwright test --config playwright.workspaces.config.mjs",
+    "workspace:jobs": "node apps/workspaces/jobs.mjs"
   },
   "dependencies": {
     "jose": "6.2.18",
+    "openid-client": "^6.9.1",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-router": "8.4.0",
+    "stripe": "23.2.0",
     "zod": "4.6.5"
   },
   "devDependencies": {

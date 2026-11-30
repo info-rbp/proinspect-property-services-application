@@ -1,0 +1,187 @@
+.top .brand {
+  color: #fff;
+  text-decoration: none;
+}
+.identity,
+.filter-form {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.identity form {
+  margin: 0;
+}
+.identity button {
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--navy);
+}
+.single {
+  max-width: 56rem;
+  margin: 0 auto;
+  min-height: 65vh;
+}
+main {
+  min-width: 0;
+}
+.sidebar nav a,
+.primary,
+.secondary {
+  display: inline-block;
+  text-decoration: none;
+}
+.sidebar nav a {
+  display: block;
+  color: var(--navy);
+  padding: 0.68rem 0.78rem;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.sidebar nav a[aria-current='page'],
+.sidebar nav a:hover {
+  background: #e1efee;
+  color: #075963;
+}
+.record-link {
+  font-weight: 650;
+  color: #075963;
+}
+.record-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.record-row small {
+  display: block;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+.panel h2 {
+  margin-bottom: 0.8rem;
+}
+.panel p + form,
+.panel form + form,
+.panel p + .actions,
+.panel .record-list + form {
+  margin-top: 1rem;
+}
+.filter-form {
+  align-items: end;
+}
+.filter-form label {
+  flex: 1;
+  min-width: 9rem;
+}
+.filter-form input,
+.filter-form select {
+  display: block;
+}
+.summary {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 2fr;
+  gap: 0.55rem 1rem;
+}
+.summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+main > p,
+.page-head {
+  margin-bottom: 1rem;
+}
+.thread p,
+.preserve {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.metric strong {
+  color: var(--navy);
+}
+.primary {
+  color: white;
+}
+.field input[type='checkbox'] {
+  width: auto;
+}
+.form-note {
+  margin: 1rem 0;
+}
+.urgent {
+  border-left: 4px solid #805719;
+  padding: 0.75rem;
+  background: #fff5e5;
+}
+.row-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.feedback.error {
+  display: block;
+}
+.workspace-tools {
+  margin-bottom: 1rem;
+}
+.workspace-tools a + a {
+  margin-left: 1rem;
+}
+#wizard .button {
+  min-height: 40px;
+}
+#wizard :disabled {
+  opacity: 0.6;
+}
+.single main {
+  padding: clamp(16px, 4vw, 38px);
+}
+.shell main {
+  overflow-wrap: anywhere;
+}
+.top .record-link {
+  color: #fff;
+}
+.identity a {
+  overflow-wrap: anywhere;
+  max-width: 22rem;
+}
+a:focus-visible,
+summary:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #076c78;
+  outline-offset: 3px;
+}
+@media (max-width: 680px) {
+  .sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .sidebar nav a {
+    font-size: 0.88rem;
+    padding: 0.5rem;
+  }
+  .top {
+    gap: 0.5rem;
+  }
+  .identity {
+    gap: 0.6rem;
+  }
+  .summary {
+    grid-template-columns: 1fr;
+  }
+  .summary dd {
+    margin-bottom: 0.5rem;
+  }
+  .filter-form {
+    display: grid;
+  }
+  .shell {
+    display: block;
+  }
+  .record-row {
+    flex-wrap: wrap;
+  }
+}

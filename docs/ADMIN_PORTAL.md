@@ -1,4 +1,6 @@
 # ADM-001 — ProInspect Admin Portal
+
+The [unified production guide](UNIFIED_PRODUCTION.md) governs the consolidated release. This document records the original workstream.
 Status: standalone synthetic design and workflow implementation; not production-ready.
 Base: main 4b3b28a051702a32228640ba00a56827d88cd75c. The onboarding planning branch is feature/cloud-run-onboarding-portal (47269bd9c48339d7f94d792c228d166fde032099). It is not merged by this branch. No tenant/client operational apps or operational database are present in this repository's main.
 ## Design

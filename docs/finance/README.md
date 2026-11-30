@@ -1,5 +1,7 @@
 # ProInspect Stripe infrastructure and integration standard
 
+The [unified production guide](../UNIFIED_PRODUCTION.md) governs the consolidated release. This document records the original workstream.
+
 Version 0.1 | 30 November 2026 AWST | Draft for review; no financial activation.
 Branch: Stripe-Integration. Baseline: 4b3b28a051702a32228640ba00a56827d88cd75c.
 Owner: ProInspect; proposed operational finance service owner and approval roles to be confirmed.

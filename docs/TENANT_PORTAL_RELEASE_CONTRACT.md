@@ -1,5 +1,7 @@
 # Tenant Portal — Priority 0 / Priority 1 release contract
 
+The [unified production guide](UNIFIED_PRODUCTION.md) governs the consolidated release. This document records the original workstream.
+
 ## Scope and runtime
 This branch contains the Frappe-inspired operational application, independent of marketing. All local records are synthetic. Run Node 22.22.x and `pnpm dev:tenant`; generate separate one-time invitations with `pnpm tenant:invite tenant-a`, `tenant-b`, and `admin-a`. Use separate browser profiles. `pnpm test:tenant` runs unit, integration, API-boundary, storage and provider contract tests. `pnpm test:tenant:browser` tests real browser forms and WCAG-tagged axe checks. `pnpm check` includes the original marketing checks.
 

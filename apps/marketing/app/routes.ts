@@ -37,7 +37,7 @@ export default [
   route('properties-for-lease', 'routes/leasing-index.tsx'),
   route('properties-for-lease/:kind', 'routes/leasing-sector.tsx'),
   route('properties-for-lease/:kind/:slug', 'routes/public-listing-detail.tsx', {id:'public-listing-detail'}),
-  ...['client','signin','open-home/check-in','rental-application/recover'].map((path,i)=>route(path,'routes/platform-handoff.tsx',{id:'platform-handoff-'+i})),
+  ...['client','signin','tenant','account','admin','open-home/check-in','rental-application/recover'].map((path,i)=>route(path,'routes/platform-handoff.tsx',{id:'platform-handoff-'+i})),
   route('contact', 'routes/contact.tsx'),
   route('onboarding', 'routes/onboarding-handoff.tsx'),
   ...V2_ALIASES.map(p=>route(p.path.slice(1),'routes/v2-alias.tsx',{id:'v2-alias-'+p.ref})),

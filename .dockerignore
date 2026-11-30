@@ -18,3 +18,5 @@ gha-creds-*.json
 **/*.tfvars
 
 .tenant-local
+
+*.sqlite*

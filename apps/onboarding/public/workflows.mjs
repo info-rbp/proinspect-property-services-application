@@ -66,7 +66,7 @@ export function engagementKind(sector,answers){
  return 'assessed-engagement';
 }
 function applicableFields(s,operational){return {...s,fields:s.fields.filter(f=>operational||!f.private)};}
-export function stepsFor(sector,a={},operational=false){
+export function stepsFor(sector,a={},operational=false,assets=SAMPLE_ASSETS){
  if(!getFlow(sector))return [];
  const role=step('identity','Your relationship','Choose the relationship you intend to establish. A selection does not grant access.',[choice('role','Relationship',roleOptions)]);
  const intent=step('intent','What would you like to achieve?','Only applicable engagements are shown.',[choice('intent','Engagement',intentsFor(sector,a.role??'owner'))]);
@@ -77,7 +77,7 @@ export function stepsFor(sector,a={},operational=false){
  ]);
  const selectAsset=step('asset','Property or project registration','Select an authorised existing asset or describe a new asset. Existing-address claims require independent review.',[
   choice('assetSource','Asset selection',a.role==='existing'?{existing:'Select an authorised synthetic property',new:'Register another property / project'}:{new:'Register a property / project'}),
-  ...(a.assetSource==='existing'?[choice('assetRef','Authorised sample asset',Object.fromEntries(SAMPLE_ASSETS.filter(x=>x.sector===(sector==='subscriptions'?(a.sector??'residential'):sector)).map(x=>[x.id,x.label])),{private:true})]:[text('assetName','Synthetic property or project name'),text('address','Synthetic street address'),text('suburb','Suburb'),text('postcode','Postcode',4,{format:'postcode'})]),
+  ...(a.assetSource==='existing'?[choice('assetRef','Authorised sample asset',Object.fromEntries(assets.filter(x=>x.sector===(sector==='subscriptions'?(a.sector??'residential'):sector)).map(x=>[x.id,x.label])),{private:true})]:[text('assetName','Synthetic property or project name'),text('address','Synthetic street address'),text('suburb','Suburb'),text('postcode','Postcode',4,{format:'postcode'})]),
   ...(sector==='construction'?[choice('projectType','Project classification',{new:'New construction',renovation:'Renovation / refurbishment',modular:'Modular construction',takeover:'Existing project takeover'}),choice('projectStage','Project stage',{concept:'Concept',design:'Design',approvals:'Approvals',procurement:'Procurement',construction:'Construction',completion:'Completion'})]:
   sector==='commercial'?[choice('assetType','Asset classification',{office:'Office',retail:'Retail',industrial:'Industrial',hospitality:'Hospitality',mixed:'Mixed-use',other:'Other'})]:
   sector==='co-working'?[choice('operating','Operating status',ops)]:
@@ -134,9 +134,9 @@ export function parseField(f,value,partial=false){
  if(f.format==='postcode'&&!/^\d{4}$/.test(v))return {error:'Enter four digits'};
  return {value:v};
 }
-export function validateStep(sector,id,answers,changes,operational=true,partial=false){
+export function validateStep(sector,id,answers,changes,operational=true,partial=false,assets=SAMPLE_ASSETS){
  if(!changes||typeof changes!=='object'||Array.isArray(changes))return {errors:{step:'Invalid step'}};
- const s=stepsFor(sector,{...answers,...changes},operational).find(x=>x.id===id);
+ const s=stepsFor(sector,{...answers,...changes},operational,assets).find(x=>x.id===id);
  if(!s||id==='review')return {errors:{step:'Invalid step'}};
  const errors=Object.create(null),values=Object.create(null);
  for(const k of Object.keys(changes))if(!s.fields.some(f=>f.id===k))errors[k]='Unexpected field';
@@ -161,24 +161,24 @@ export function validateStep(sector,id,answers,changes,operational=true,partial=
  }
  return {errors:{...errors},values:{...values}};
 }
-export function mergeStep(sector,id,answers,values,operational=true){
+export function mergeStep(sector,id,answers,values,operational=true,assets=SAMPLE_ASSETS){
  const next={...answers};
  if(id==='identity'&&answers.role!==values.role)for(const k of Object.keys(next))delete next[k];
  if(id==='intent'&&answers.intent!==values.intent)for(const k of Object.keys(next))if(k!=='role')delete next[k];
  Object.assign(next,values);
- const allowed=new Set(stepsFor(sector,next,operational).flatMap(s=>s.fields.map(f=>f.id)));
+ const allowed=new Set(stepsFor(sector,next,operational,assets).flatMap(s=>s.fields.map(f=>f.id)));
  return Object.fromEntries(Object.entries(next).filter(([k])=>allowed.has(k)));
 }
-export function validateApplication(sector,answers,operational=true){
- const errors={};for(const s of stepsFor(sector,answers,operational)){
+export function validateApplication(sector,answers,operational=true,assets=SAMPLE_ASSETS){
+ const errors={};for(const s of stepsFor(sector,answers,operational,assets)){
   if(s.id==='review')continue;
   const selected=Object.fromEntries(s.fields.map(f=>[f.id,answers[f.id]]));
-  const result=validateStep(sector,s.id,answers,selected,operational);
+  const result=validateStep(sector,s.id,answers,selected,operational,false,assets);
   if(Object.keys(result.errors).length)errors[s.id]=result.errors;
  }
  return errors;
 }
-export function summaryFor(sector,answers,operational=true){return stepsFor(sector,answers,operational).flatMap(s=>s.fields.flatMap(f=>{
+export function summaryFor(sector,answers,operational=true,assets=SAMPLE_ASSETS){return stepsFor(sector,answers,operational,assets).flatMap(s=>s.fields.flatMap(f=>{
  const v=parseField(f,answers[f.id]);if(v.error||v.value===null)return [];
  const label=x=>f.options?.find(o=>o.value===x)?.label??String(x);
  return [{step:s.id,label:f.label,value:f.type==='records'?v.value.map(r=>Object.entries(r).filter(([,v])=>v!==null).map(([k,v])=>(f.recordFields.find(x=>x.id===k)?.label??k)+': '+String(v)).join(' · ')).join(' | '):Array.isArray(v.value)?v.value.map(label).join(', '):label(v.value)}];

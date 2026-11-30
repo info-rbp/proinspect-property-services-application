@@ -67,13 +67,14 @@ function jsonClient(origin,tokenProvider,fetcher=fetch){
   if(!r.ok)throw Error("Provider request unsuccessful");return r.json();
  };
 }
-export function createJobProcessor({coreOrigin,scannerOrigin,emailOrigin,tenantOrigin,bucket,fetcher=fetch,serviceTokens,storage,clock=Date.now}){
+export function createJobProcessor({coreOrigin,scannerOrigin,emailOrigin,tenantOrigin,bucket,fetcher=fetch,serviceTokens,storage,jobRepository,clock=Date.now}){
  const tenant=strictOrigin(tenantOrigin);
  const tokenFor=serviceTokens??(origin=>createServiceTokenProvider(origin,{fetcher,clock}));
- const core=jsonClient(coreOrigin,tokenFor(coreOrigin),fetcher),mail=jsonClient(emailOrigin,tokenFor(emailOrigin),fetcher);
- const scanner=strictOrigin(scannerOrigin),scanToken=tokenFor(scannerOrigin);
- const objects=storage??createQuarantineStorage({bucket,fetcher});
- const safeEvents=new Set(["request_received","staff_reply","tenant_reply","action_required","request_resolved","status_changed","urgent_acknowledged","urgent_triage_required","triage_required","request_reopened","resolution_confirmed","appointment_confirmed","appointment_reminder","appointment_response","document_issued","property_notice"]);
+ const core=jobRepository??jsonClient(coreOrigin,tokenFor(coreOrigin),fetcher);
+ const mail=emailOrigin?jsonClient(emailOrigin,tokenFor(emailOrigin),fetcher):null;
+ const scanner=scannerOrigin?strictOrigin(scannerOrigin):null,scanToken=scanner?tokenFor(scanner):null;
+ const objects=storage??(bucket?createQuarantineStorage({bucket,fetcher}):null);
+ const safeEvents=new Set(["request_received","staff_reply","tenant_reply","action_required","request_resolved","status_changed","urgent_acknowledged","urgent_triage_required","triage_required","request_reopened","resolution_confirmed","appointment_confirmed","appointment_reminder","appointment_response","document_issued","property_notice","onboarding_update"]);
  async function process(job){
   if(!job||!id(job.id)||!id(job.lease)||!Number.isSafeInteger(job.attempt)||job.attempt<1||job.attempt>10)throw Error("Invalid job lease");
   const key="tenant-job-"+job.id;
@@ -90,7 +91,8 @@ export function createJobProcessor({coreOrigin,scannerOrigin,emailOrigin,tenantO
   if(job.kind==="email"){
    if(job.recipientVerified!==true||typeof job.to!=="string"||job.to.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(job.to)||!safeEvents.has(job.event)||job.ticketId&&!id(job.ticketId))throw Error("Invalid approved delivery destination");
    // Generic content, never a ticket subject, note, property address, file or sensitive information.
-   const target=job.ticketId?tenant+"/requests/"+encodeURIComponent(job.ticketId):tenant;
+   const workspace=["tenant","admin","client"].includes(job.workspace)?"/"+job.workspace:"";
+   const target=job.event==="onboarding_update"?tenant+"/account":job.ticketId?tenant+workspace+"/requests/"+encodeURIComponent(job.ticketId):tenant+workspace;
    const j=await mail("/v1/send",{to:job.to,subject:"ProInspect — a portal update is available",text:"There is an update in your authorised ProInspect workspace. Sign in securely to view it: "+target},key);
    if(j.accepted!==true||!id(j.messageId))throw Error("Provider did not acknowledge delivery");
    return {kind:"email",providerMessageId:j.messageId};

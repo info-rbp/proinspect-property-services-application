@@ -43,7 +43,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Build immutable release image and accept both modes before authentication
         run: |
-          docker build --platform linux/amd64 -t proinspect-marketing:release .
+          docker build --platform linux/amd64 --build-arg SOURCE_COMMIT="$GITHUB_SHA" -t proinspect-marketing:release .
           docker run -d --rm --name marketing-release -p 127.0.0.1:5174:8080 -e APP_ENV=staging -e APP_ORIGIN=https://staging.example.com -e BUILD_SHA="$GITHUB_SHA" proinspect-marketing:release
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/api/health && break; sleep 1; done
           MARKETING_V2_EXTERNAL=1 pnpm test:marketing-v2

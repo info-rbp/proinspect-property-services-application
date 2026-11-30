@@ -28,5 +28,5 @@ test.describe('Independent onboarding local browser acceptance',()=>{
  test('invitation is a separate path without property or service selection',async({page})=>{
   await page.goto(origin);await page.getByRole('link',{name:'Accept an invitation'}).click();await expect(page.getByRole('heading',{name:'Invitation-only access'})).toBeVisible();await expect(page.getByText('Invitation verification is not connected', {exact:false})).toBeVisible();await expect(page.locator('#wizard')).toHaveCount(0);
  });
- test('marketing entry fails closed when unconfigured',async({request})=>{const r=await request.get('/onboarding',{maxRedirects:0});expect(r.status()).toBe(503);expect(r.headers()['x-robots-tag']).toContain('noindex');});
+ test('public onboarding opens on the website and private work requires sign-in',async({request})=>{const r=await request.get('/onboarding',{maxRedirects:0});expect(r.status()).toBe(200);expect(await r.text()).toContain('Choose a service category');const privatePage=await request.get('/onboarding/applications',{maxRedirects:0});expect(privatePage.status()).toBe(303);expect(privatePage.headers().location).toContain('/signin');expect(r.headers()['x-robots-tag']).toContain('noindex');});
 });

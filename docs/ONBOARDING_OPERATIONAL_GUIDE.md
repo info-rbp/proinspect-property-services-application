@@ -1,5 +1,7 @@
 # ONB-002–004 — Operational onboarding development guide
 
+The [unified production guide](UNIFIED_PRODUCTION.md) governs the consolidated release. This document records the original workstream.
+
 **Status:** implemented local synthetic operations lab and enhanced hosted read-only preview. Proposed authoritative PostgreSQL migration/API contracts. No Cloud Run deployment, production data migration or release approval. This guide supersedes the earlier ONB-001 preview workflow descriptions where they differ.
 
 ## Run and review

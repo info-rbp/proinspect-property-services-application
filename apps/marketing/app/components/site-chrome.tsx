@@ -7,14 +7,14 @@ export function MarketingHeader() {
  return <div className="mkt-header-wrap"><div className="site-container"><header className="site-header mkt-site-header">
   <div className="mkt-header-identity">
    <Link className="brand mkt-brand" to="/" aria-label="ProInspect home" aria-current={pathname==='/'?'page':undefined}>ProInspect<span>PROPERTY SERVICES</span></Link>
-   <div className="mkt-header-actions"><Link className="button mkt-header-book" to="/contact" aria-current={pathname==='/contact'?'page':undefined}>Contact Us</Link></div>
+   <div className="mkt-header-actions"><a className="mkt-account-entry" href="/account">My account</a><Link className="button mkt-header-book" to="/contact" aria-current={pathname==='/contact'?'page':undefined}>Contact Us</Link></div>
   </div>
   <div className="mkt-header-navigation"><nav className="site-links mkt-site-links pi-flat-nav" aria-label="Primary navigation">
    {V2_PRIMARY.map(item=><Link key={item.ref} to={item.href} aria-current={pathname.replace(/\/+$/,'')===item.href?'page':active===item.href?'location':undefined}>{item.title}</Link>)}
   </nav></div>
  </header></div></div>;
 }
-export function MarketingFooter(props: { appOrigin?: string; onboardingPreview?: boolean } = {}) {
+export function MarketingFooter() {
   return (
     <footer className="site-footer mkt-site-footer">
       <div className="site-container">
@@ -32,7 +32,9 @@ export function MarketingFooter(props: { appOrigin?: string; onboardingPreview?:
             <Link to="/help-centre">Help Centre</Link>
             <Link to="/about">About Us</Link>
             <Link to="/contact">Contact Us</Link>
-            {props.onboardingPreview && <Link to="/onboarding" reloadDocument>Onboarding preview</Link>}
+            <a href="/onboarding">Start onboarding</a>
+            <a href="/client">Client Portal</a>
+            <a href="/tenant">Tenant Portal</a>
           </nav>
         </div>
         <div className="mkt-footer-bottom pi-footer-legal">

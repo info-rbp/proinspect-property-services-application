@@ -1,4 +1,6 @@
 # Tenant Portal — functional development release
+
+The [unified production guide](UNIFIED_PRODUCTION.md) governs the consolidated release. This document records the original workstream.
 **Branch:** Tenant-Portal. **Architecture:** independent Node.js operational app in this repository; no modifications to marketing routes or deployment. Original interface derived from the prior ProInspect Tenant/Admin mockup and [portal visual contract](https://github.com/info-rbp/proinspect/blob/main/docs/PORTALS.md); native forms use this repository's navy, teal and off-white tokens. Frappe customer ticket and agent inbox patterns are design inspiration only; no Frappe code or runtime dependency.
 
 ## Run locally
