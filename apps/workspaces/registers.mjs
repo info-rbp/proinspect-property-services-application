@@ -1,6 +1,7 @@
 import { propertyTenancies } from './invitations.mjs';
 import { noticePanel } from './admin-lifecycle.mjs';
 import { propertyRelationships } from './admin-records.mjs';
+import { knowledgePanel } from './admin-governance.mjs';
 import { rows, one, missing } from './db.mjs';
 import { tickets, propertiesFor, approvals } from './access.mjs';
 import {
@@ -68,8 +69,10 @@ export async function registerPage(db, ctx, url, module, id) {
     homes = await propertiesFor(db, user, role);
   const grants = homes.some((h) => h.can_manage),
     href = (path, title) => link(base + path, title, true);
-  if (role === 'tenant' && ['help', 'new'].includes(module))
-    return tenantPage(ctx, homes, module === 'new', url);
+  if (role === 'tenant' && ['help', 'new'].includes(module)) {
+    const page=tenantPage(ctx,homes,module==='new',url);
+    return ctx.phase2&&module==='help'?page.replace('</main>',await knowledgePanel(db)+'</main>'):page;
+  }
   if (role === 'client' && module === 'new') return clientForm(ctx, homes, false, url);
   if (role === 'client' && module === 'new-service') return clientForm(ctx, homes, true, url);
   if (module === 'properties' && role !== 'tenant') {

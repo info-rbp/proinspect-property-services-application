@@ -27,6 +27,9 @@ export async function installRoleContract(db,web,worker) {
   await grant(w,'SELECT',['foundation.quotation_revisions','foundation.outcome_reports','foundation.notice_withdrawals','foundation.enquiries','foundation.enquiry_events','foundation.customers','foundation.portfolios','foundation.portfolio_properties','foundation.property_parties','foundation.assets','foundation.occupancies','foundation.enrolments','foundation.obligations','foundation.allocation_refs']);
   await grant(w,'INSERT',['foundation.quotation_revisions','foundation.outcome_reports','foundation.notice_withdrawals','foundation.enquiries','foundation.enquiry_events']);
   await grant(w,'UPDATE (assignee,status,application_id,revision,updated_at)',['foundation.enquiries']);
+  await grant(w,'SELECT',['foundation.development_configuration','foundation.configuration_decisions','foundation.exception_reviews']);
+  await grant(w,'INSERT',['foundation.development_configuration','foundation.configuration_decisions','foundation.exception_reviews']);
+  await grant(w,'UPDATE (state,attempts,available_at,lease,lease_until)',['portal.outbox']);
   // Existing notice record can be locked, but never changed.
   await grant(w,'UPDATE (id)',['portal.notices']);
   // Grant only mutable columns used by the existing HTTP handlers.

@@ -10,7 +10,7 @@ import { approvals } from './access.mjs';
 const active = r => !['Resolved','Closed'].includes(r.status);
 const requireStaff = u => { if (!u?.mfa) missing(); };
 const categoriesForRules = [...Object.keys(categories), 'Client support', 'Service instruction'];
-const queues = ['all','mine','unassigned','overdue','followup','revoked'];
+const queues = ['all','mine','unassigned','overdue','followup','revoked','urgent','unanswered'];
 const event = async (db,u,id,name,details={}) => {
   await db.query('INSERT INTO foundation.ticket_events(request_id,actor,event,details) VALUES($1,$2,$3,$4)',[id,u.id,name,JSON.stringify(details)]);
   await audit(db,u.id,name,id);
@@ -22,7 +22,7 @@ const due = v => v && new Date(v).getTime() <= Date.now();
 const filters = get => {
  const allowed=(v,options,fallback='')=>options.includes(v)?v:fallback;
  return { q:String(get('q')??'').trim().slice(0,120), status:allowed(get('status'),statuses),
-   team:allowed(get('team'),teams), queue:allowed(get('queue'),queues,'all') };
+   team:allowed(get('team'),teams), category:allowed(get('category'),categoriesForRules), priority:allowed(get('priority'),priorities), queue:allowed(get('queue'),queues,'all') };
 };
 const fquery = f => new URLSearchParams(f).toString();
 
@@ -57,6 +57,8 @@ function queueMatch(r,u,q) {
  if(q==='overdue')return !r.first_response_at&&due(r.response_due);
  if(q==='followup')return due(r.followup_at);
  if(q==='revoked')return Boolean(r.assignee&&!r.assignment_valid);
+ if(q==='urgent')return r.priority==='Urgent'&&!r.urgent_ack;
+ if(q==='unanswered')return !r.first_response_at&&r.status==='Received';
  return false;
 }
 const opsList = list => rowsView(list,'No matching requests.',r=>
@@ -83,22 +85,24 @@ export async function adminToday(db,ctx) {
   panel('Urgent and newly received',opsList(open.filter(r=>r.priority==='Urgent'||r.status==='Received').slice(0,8)))+
   panel('My task queue',opsList(byQueue('mine').slice(0,8)))+
   panel('Overdue responses and follow-ups',opsList(open.filter(r=>queueMatch(r,u,'overdue')||queueMatch(r,u,'followup')).slice(0,8)))+
-  panel('Operational exceptions',opsList(list.filter(r=>exceptionIds.has(r.id)||queueMatch(r,u,'revoked')).slice(0,8)))+
+  panel('Operational exceptions',link('/admin/exceptions','Open exception register')+opsList(list.filter(r=>exceptionIds.has(r.id)||queueMatch(r,u,'revoked')).slice(0,8)))+
   panel('Team workload',dataTable('Visible requests by team',['Team','Open','Unassigned','Overdue'],teams.map(team=>{const t=open.filter(r=>r.team===team);return [team,t.length,t.filter(r=>!r.assignee).length,t.filter(r=>queueMatch(r,u,'overdue')).length];})))+
+  panel('First-response performance (visible requests)',dataTable('Response targets by current team',['Team','Measured responses','Within target','Late'],teams.map(team=>{const t=list.filter(r=>r.team===team&&r.first_response_at&&r.response_due);const onTime=t.filter(r=>new Date(r.first_response_at)<=new Date(r.response_due)).length;return [team,t.length,onTime,t.length-onTime];})))+
   panel('Decisions awaiting review',approvalList('admin',decisions.filter(a=>a.status==='Pending').slice(0,8)))+
+  panel('Recent request activity',opsList([...list].sort((a,b)=>new Date(b.updated)-new Date(a.updated)).slice(0,8)))+
   panel('Upcoming appointments',visitsList('admin',visits)));
 }
 export async function adminInbox(db,ctx,url) {
  const u=ctx.user;requireStaff(u);
  const f=filters(k=>url.searchParams.get(k));
  const list=await controls(db,u,await tickets(db,u,'admin',{search:f.q,status:f.status}));
- const matches=list.filter(r=>(!f.team||r.team===f.team)&&queueMatch(r,u,f.queue));
+ const matches=list.filter(r=>(!f.team||r.team===f.team)&&(!f.category||r.category===f.category)&&(!f.priority||r.priority===f.priority)&&queueMatch(r,u,f.queue));
  const raw=Number(url.searchParams.get('page')||1);
  const page=Number.isSafeInteger(raw)?Math.max(1,Math.min(raw,100000)):1;
  const view=await rows(db,'SELECT id,name,filters FROM foundation.ticket_views WHERE account_id=$1 ORDER BY name',[u.id]);
  const filterForm='<form class="filter-form" method="get" action="/admin/requests"><label>Find a request<input type="search" maxlength="120" name="q" value="'+esc(f.q)+'"></label>'+
  select('status','Status',[['','All statuses'],...statuses],f.status)+select('team','Team',[['','All teams'],...teams],f.team)+
- select('queue','Queue',[['all','All requests'],['mine','My tasks'],['unassigned','Unassigned'],['overdue','Overdue responses'],['followup','Follow-ups due'],['revoked','Assignments to review']],f.queue)+
+ select('category','Category',[['','All categories'],...categoriesForRules],f.category)+select('priority','Priority',[['','All priorities'],...priorities],f.priority)+select('queue','Queue',[['all','All requests'],['urgent','Urgent awaiting acknowledgement'],['unanswered','New unanswered requests'],['mine','My tasks'],['unassigned','Unassigned'],['overdue','Overdue responses'],['followup','Follow-ups due'],['revoked','Assignments to review']],f.queue)+
  '<button type="submit" class="primary">Filter</button></form>';
  const pages='<nav class="actions" aria-label="Register pages">'+(page>1?link('/admin/requests?'+fquery({...f,page:page-1}),'Previous page'):'')+(matches.length>page*25?link('/admin/requests?'+fquery({...f,page:page+1}),'Next page'):'')+'</nav>';
  return shell(ctx,'Ticket inbox',panel('Saved views',
@@ -174,7 +178,7 @@ export async function changeTicketOperations(db,u,id,action,data) {
   const t=(await templates(db,r.property_id)).find(x=>x.id===data.get('template'));
   if(!t)missing();
   data.set('message',t.body);
-  await changeRequest(db,u,'admin',id,'reply',data);
+  await changeRequest(db,u,'admin',id,'reply',data,{phase2:true});
   await recordStaffResponse(db,u,id,data.get('audience'));
   await event(db,u,id,'template_sent',{template:t.id});
   return '/admin/requests/'+id;

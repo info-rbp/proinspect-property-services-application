@@ -5,7 +5,21 @@ import {shell,panel,textField,form,select,empty,rowsView,esc} from './views.mjs'
 export async function accessAdmin(db,u) {
  return Boolean(u?.mfa && await one(db,'SELECT 1 FROM foundation.access_administrators g JOIN portal.accounts a ON a.id=g.account_id WHERE a.enabled AND g.account_id=$1',[u.id]));
 }
-const globalAuthority=async(db,u)=>Boolean(u?.mfa && await one(db,'SELECT 1 FROM foundation.access_administrators g JOIN portal.accounts a ON a.id=g.account_id WHERE a.enabled AND g.account_id=$1 AND g.global_authority',[u.id]));
+export const globalAuthority=async(db,u)=>Boolean(u?.mfa && await one(db,'SELECT 1 FROM foundation.access_administrators g JOIN portal.accounts a ON a.id=g.account_id WHERE a.enabled AND g.account_id=$1 AND g.global_authority',[u.id]));
+// Explicit presets: existing grants are authoritative; profile labels alone confer nothing.
+const staffProfiles={
+ operations:[true,true,false,false,false,false],
+ finance:[false,false,true,false,false,false],
+ operations_manager:[true,true,false,true,true,false],
+ support:[true,false,false,false,false,false],
+ coordinator:[true,true,false,false,false,false],
+ inspector:[false,true,false,false,false,false],
+ maintenance_coordinator:[true,true,false,false,false,false],
+ quality_reviewer:[false,false,false,true,false,false],
+ confidential_support:[true,false,false,false,false,true],
+ auditor:[false,false,false,false,false,false]
+};
+const extendedProfiles=Object.keys(staffProfiles).filter(x=>!['operations','finance'].includes(x));
 const verifiedId=v=>uuid(v)?v:fail(400,'Select a valid record.');
 async function requireScope(db,u,kind,id) {
  const column=kind==='property'?'property_id':'organisation_id';
@@ -30,13 +44,14 @@ export async function accessPage(db,ctx) {
  const pending=await rows(db,`SELECT i.id,i.property_id,p.label,a.label AS recipient,i.expires FROM foundation.staff_invitations i JOIN portal.properties p ON p.id=i.property_id JOIN portal.accounts a ON a.id=i.target JOIN foundation.access_scopes s ON s.property_id=p.id AND s.administrator=$1 WHERE i.used_at IS NULL AND i.revoked_at IS NULL AND i.expires>now() ORDER BY i.expires`,[u.id]);
  return shell(ctx,'Account access',(global?panel('Identity and sessions',controls('account',person+select('change','Change',[['revoke','Revoke all sessions'],['suspend','Suspend account'],['resume','Resume account']]),'Apply account change'))+
   panel('Staff responsibilities',controls('intake',person+select('profile','Onboarding responsibility',['assessor','approver','none']),'Update intake authority')):panel('Scoped account access',empty('Global account suspension, session revocation and onboarding authority require a system administrator.')))+
-  panel('Property permissions',properties.length?controls('property',person+property+select('profile','Assignment',[['operations','Invite operations staff'],['finance','Invite finance staff'],['delegate','Grant limited client access'],['remove_client','Remove client access'],['remove_admin','Remove staff access']]),'Apply property assignment'):empty('No properties are assigned for access administration.'))+
+  panel('Property permissions',properties.length?controls('property',person+property+select('profile','Assignment',[['operations','Invite operations staff'],['finance','Invite finance staff'],...(ctx.phase2?extendedProfiles.map(x=>[x,'Invite '+x.replaceAll('_',' ')]):[]),['delegate','Grant limited client access'],['remove_client','Remove client access'],['remove_admin','Remove staff access']]),'Apply property assignment'):empty('No properties are assigned for access administration.'))+
+  (ctx.phase2&&properties.length?panel('Delegated client approval',controls('delegation',person+property+select('permission','Authority',['Grant','Revoke'])+textField('limit','Maximum approval in AUD cents (grant only)',{type:'number',required:false,max:9})+textField('reason','Verified delegation reference',{max:150}),'Apply delegated authority')):'')+
   panel('Organisation memberships',orgs.length?controls('membership',person+picker('organisation','Organisation',orgs)+select('profile','Responsibility',['administrator','manager','delegate','member','remove']),'Update membership'):empty('No organisations assigned.'))+
   panel('Tenant and customer invitations',properties.length?controls('withdraw',property+textField('invitation','Invitation identifier'),'Withdraw invitation')+
     controls('tenant',property+person+textField('tenancy','Tenancy identifier'),'Remove tenancy access'):empty('No properties assigned.'))+
   panel('Pending staff invitations',rowsView(pending,'No staff invitations are pending.',x=>'<div>'+esc(x.recipient+' · '+x.label)+'</div>'+controls('withdraw', '<input type="hidden" name="invitation" value="'+x.id+'"><input type="hidden" name="property" value="'+x.property_id+'">','Withdraw staff invitation'))));
 }
-export async function changeAccess(db,u,action,data) {
+export async function changeAccess(db,u,action,data,{phase2=false}={}) {
  if(!await accessAdmin(db,u)) missing();
  if(data.get('confirm')!=='yes') fail(400,'Confirm the intended access change.');
  const property=data.get('property'), organisation=data.get('organisation'), profile=data.get('profile');
@@ -75,6 +90,14 @@ export async function changeAccess(db,u,action,data) {
  } else if(action==='tenant') {
   await requireScope(db,u,'property',property);
   const changed=await db.query('UPDATE portal.tenancy_members m SET active=false FROM portal.tenancies t WHERE t.id=m.tenancy_id AND t.property_id=$1 AND m.account_id=$2 AND t.id=$3',[property,target,verifiedId(data.get('tenancy'))]);if(!changed.rowCount) missing();
+ } else if(action==='delegation'&&phase2) {
+  await requireScope(db,u,'property',property);
+  const permission=data.get('permission'),raw=data.get('limit')||'';
+  if(!['Grant','Revoke'].includes(permission)||permission==='Grant'&&(!/^\d{1,9}$/.test(raw)||Number(raw)>100000000))fail(400,'Enter a valid delegated approval limit.');
+  const reason=String(data.get('reason')??'').trim();if(!reason||reason.length>150)fail(400,'Record the verified delegation reference.');
+  const changed=await db.query("UPDATE portal.property_access SET can_approve=$3,approval_limit_cents=$4 WHERE account_id=$1 AND property_id=$2 AND role='client'",[target,property,permission==='Grant',permission==='Grant'?Number(raw):0]);
+  if(!changed.rowCount)missing();
+  await audit(db,u.id,'client_delegation_'+permission.toLowerCase(),property);
  } else if(action==='property') {
   await requireScope(db,u,'property',property);
   if(profile==='delegate') await db.query("INSERT INTO portal.property_access(account_id,property_id,role,can_manage) VALUES($1,$2,'client',true) ON CONFLICT DO NOTHING",[target,property]);
@@ -82,7 +105,7 @@ export async function changeAccess(db,u,action,data) {
    await db.query('DELETE FROM portal.property_access WHERE account_id=$1 AND property_id=$2 AND role=$3',[target,property,profile==='remove_client'?'client':'admin']);
    await db.query('UPDATE foundation.staff_invitations SET revoked_at=now() WHERE target=$1 AND property_id=$2 AND used_at IS NULL',[target,property]);
    await db.query('UPDATE portal.invitations SET revoked=true WHERE property_id=$2 AND consumed_by IS NULL AND (issuer=$1 OR email=(SELECT lower(verified_email) FROM portal.accounts WHERE id=$1))',[target,property]);
-  } else if(['operations','finance'].includes(profile)) {
+  } else if(['operations','finance',...(phase2?extendedProfiles:[])].includes(profile)) {
    const id=verifiedId(data.get('nonce'));
    await db.query('UPDATE foundation.staff_invitations SET revoked_at=now() WHERE target=$1 AND property_id=$2 AND used_at IS NULL AND revoked_at IS NULL',[target,property]);
    await db.query("INSERT INTO foundation.staff_invitations(id,token_hash,issuer,target,property_id,profile,expires) VALUES($1,$2,$3,$4,$5,$6,now()+interval '2 days')",[id,digest(invitationCode(u.csrf,id)),u.id,target,property,profile]);
@@ -91,16 +114,18 @@ export async function changeAccess(db,u,action,data) {
  } else missing();
  return '/admin/access';
 }
-export async function redeemStaff(db,u,code) {
+export async function redeemStaff(db,u,code,{phase2=false}={}) {
  if(!u.mfa || !u.verified_email || !/^[\w-]{43}$/.test(code||'')) return false;
  const i=await one(db,`SELECT i.* FROM foundation.staff_invitations i JOIN portal.accounts a ON a.id=i.issuer AND a.enabled
  JOIN foundation.access_scopes s ON s.administrator=i.issuer AND s.property_id=i.property_id
  WHERE i.target=$1 AND i.token_hash=$2 AND i.used_at IS NULL AND i.revoked_at IS NULL AND i.expires>now() FOR UPDATE OF i FOR SHARE OF s,a`,[u.id,digest(code)]);
  if(!i) return false;
- await db.query(`INSERT INTO portal.property_access(account_id,property_id,role,can_manage,can_schedule,can_finance)
- VALUES($1,$2,'admin',$3,$3,$4) ON CONFLICT(account_id,property_id,role) DO UPDATE SET can_manage=excluded.can_manage,
- can_schedule=excluded.can_schedule,can_finance=excluded.can_finance,can_issue=false,can_invite=false,can_approve=false,can_sensitive=false,approval_limit_cents=0`,
- [u.id,i.property_id,i.profile==='operations',i.profile==='finance']);
+ const allowed=['operations','finance',...(phase2?extendedProfiles:[])];if(!allowed.includes(i.profile))return false;
+ const grant=staffProfiles[i.profile];
+ await db.query(`INSERT INTO portal.property_access(account_id,property_id,role,can_manage,can_schedule,can_finance,can_issue,can_invite,can_sensitive)
+ VALUES($1,$2,'admin',$3,$4,$5,$6,$7,$8) ON CONFLICT(account_id,property_id,role) DO UPDATE SET can_manage=excluded.can_manage,
+ can_schedule=excluded.can_schedule,can_finance=excluded.can_finance,can_issue=excluded.can_issue,can_invite=excluded.can_invite,can_approve=false,can_sensitive=excluded.can_sensitive,approval_limit_cents=0`,
+ [u.id,i.property_id,...grant]);
  await db.query('UPDATE foundation.staff_invitations SET used_at=now() WHERE id=$1',[i.id]);
  await audit(db,u.id,'staff_invitation_accepted',i.id);return true;
 }

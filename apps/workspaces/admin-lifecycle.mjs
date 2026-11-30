@@ -1,6 +1,7 @@
 import { field } from '../tenant-portal/domain.mjs';
 import { one, rows, fail, missing, uuid, audit } from './db.mjs';
 import { panel, rowsView, esc, date, form, textField, select, status } from './views.mjs';
+import { publishedPolicy } from './admin-governance.mjs';
 
 export const lifecycleEvent=async(db,u,id,event,details={})=>{
  await db.query('INSERT INTO foundation.ticket_events(request_id,actor,event,details) VALUES($1,$2,$3,$4)',[id,u.id,event,JSON.stringify(details)]);
@@ -10,7 +11,7 @@ export async function checkClosure(db,r){
  const a=await one(db,"SELECT count(*)::int AS n FROM portal.approvals a LEFT JOIN portal.work_orders w ON w.approval_id=a.id WHERE a.request_id=$1 AND (a.status='Pending' OR w.status IN ('Ready','In progress'))",[r.id]);
  if(a.n)fail(409,'Resolve outstanding quotations and work orders before closing this request.');
  if(await one(db,'SELECT id FROM portal.appointments WHERE request_id=$1 AND active AND ends>now()',[r.id]))fail(409,'Complete or cancel the future appointment before closing.');
- if(reportRequired(r)&&!await one(db,'SELECT document_id FROM foundation.outcome_reports WHERE request_id=$1',[r.id]))fail(409,'Issue the required outcome report before resolving or closing this request.');
+ if((reportRequired(r)||(await publishedPolicy(db,'workflow',r.category))?.payload.report_required===true)&&!await one(db,'SELECT document_id FROM foundation.outcome_reports WHERE request_id=$1',[r.id]))fail(409,'Issue the required outcome report before resolving or closing this request.');
 }
 export async function quotationContext(db,r,f){
  const previous=f.get('previous')||null;

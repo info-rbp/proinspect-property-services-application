@@ -46,6 +46,9 @@ import { adminToday, adminInbox, adminConfiguration, changeAdminOperations, tick
 import { changeNotice } from './admin-lifecycle.mjs';
 import { enquiriesPage, changeEnquiry, customersPage } from './admin-records.mjs';
 
+import { settingsPage, changeSettings, exceptionPage, changeException, auditPage, auditCsv } from './admin-governance.mjs';
+import { globalAuthority } from './account-access.mjs';
+
 const routes =
   /^\/(?:account|signin|signout|auth|onboarding|client|tenant|admin|workspace-assets)(?:\/|$)/;
 export const isWorkspacePath = (path) => routes.test(path) || path === '/api/stripe/webhook';
@@ -318,7 +321,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
       }
       const roles = await rolesFor(db, u);
       if (Object.hasOwn(roleNames, root) && !roles.includes(root)) missing();
-      if (root === 'admin') {ctx.intake = await intakeRole(db, u);ctx.accessAdmin=await accessAdmin(db,u);}
+      if (root === 'admin') {ctx.intake = await intakeRole(db, u);ctx.accessAdmin=await accessAdmin(db,u);ctx.globalAuthority=ctx.phase2&&await globalAuthority(db,u);}
       const base = '/' + root;
       if (read) {
         if (api) {
@@ -335,6 +338,10 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
           if (parts.length === 1) return html(await adminToday(db,ctx));
           if (parts.length === 2 && module === 'requests') return html(await adminInbox(db,ctx,url));
           if (parts.length === 2 && module === 'operations') return html(await adminConfiguration(db,ctx));
+          if (parts.length===2&&module==='governance') return html(await settingsPage(db,ctx));
+          if (parts.length===2&&module==='exceptions') return html(await exceptionPage(db,ctx,url));
+          if (parts.length===2&&module==='audit') return html(await auditPage(db,ctx,url));
+          if (parts.length===3&&module==='audit'&&id==='export')return new Response(await auditCsv(db,u,url),{headers:{...headers,'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="operational-audit.csv"'}});
           if (module==='enquiries' && (parts.length===2||(parts.length===3&&uuid(id)))) return html(await enquiriesPage(db,ctx,url,id));
           if (module==='customers' && (parts.length===2||(parts.length===3&&uuid(id)))) return html(await customersPage(db,ctx,url,id));
         }
@@ -500,12 +507,14 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
             }
             missing();
           }
-          if(root==='admin' && module==='access' && parts.length===3) return changeAccess(tx,u,id,data);
+          if(root==='admin' && module==='access' && parts.length===3) return changeAccess(tx,u,id,data,{phase2:ctx.phase2});
           if(ctx.phase2 && root==='admin' && module==='operations' && parts.length===3) return changeAdminOperations(tx,u,id,data);
+          if(ctx.phase2 && root==='admin' && module==='governance' && parts.length===3)return changeSettings(tx,u,id,data);
+          if(ctx.phase2 && root==='admin' && module==='exceptions' && parts.length===3&&uuid(id))return changeException(tx,u,id,data);
           if(ctx.phase2 && root==='admin' && module==='enquiries' && (parts.length===3&&id==='new'||parts.length===4&&uuid(id))) return changeEnquiry(tx,u,id,action??id,data);
           if(ctx.phase2 && root==='admin' && module==='properties' && uuid(id) && action==='notice-change' && parts.length===4) return changeNotice(tx,u,id,data);
           if(ctx.phase2 && root==='admin' && module==='requests' && uuid(id) && parts.length===4 && action.startsWith('ops-')) return changeTicketOperations(tx,u,id,action.slice(4),data);
-          if(root==='onboarding' && module==='invitation' && parts.length===2) return await redeemStaff(tx,u,data.get('code')) ? '/admin' : redeem(tx,u,data);
+          if(root==='onboarding' && module==='invitation' && parts.length===2) return await redeemStaff(tx,u,data.get('code'),{phase2:ctx.phase2}) ? '/admin' : redeem(tx,u,data);
           if (root === 'onboarding' && module === 'applications' && !id) {
             const a = await startApplication(tx, u, data.get('sector')),
               service = data.get('service');

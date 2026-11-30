@@ -7,6 +7,8 @@ import {verifyInstance} from './environment.mjs';
 import {seed} from './seed.mjs';
 import {developmentAdapters} from './adapters.mjs';
 import {migrate,withDatabase} from './database.mjs';
+import {enqueueOperationalReminders} from '../../apps/workspaces/admin-reminders.mjs';
+import {setTimeout as delay} from 'node:timers/promises';
 
 async function main() {
   const cmd=process.argv[2];
@@ -43,9 +45,11 @@ async function main() {
       return;
     }
     if(cmd==='seed') return seed(db);
-    if(['jobs','deliveries','health','redrive','provider','scan-fixture','invoice-event','invoice-fixture'].includes(cmd)){
+    if(['jobs','watch-jobs','deliveries','health','redrive','provider','scan-fixture','invoice-event','invoice-fixture'].includes(cmd)){
       const adapters=await developmentAdapters(db,s),arg=process.argv[3],value=process.argv[4];
-      if(cmd==='jobs'){for(let i=0;i<25;i++)if(!(await adapters.run()).processed)break;return;}
+      if(cmd==='jobs'||cmd==='watch-jobs'){
+        do{await enqueueOperationalReminders(db);for(let i=0;i<25;i++)if(!(await adapters.run()).processed)break;if(cmd==='watch-jobs')await delay(30000);}while(cmd==='watch-jobs');return;
+      }
       if(cmd==='redrive')return adapters.redrive(arg);
       if(cmd==='deliveries'){console.log(JSON.stringify((await db.query('SELECT key,provider,payload,result,received_at FROM dev_capture.deliveries ORDER BY received_at DESC LIMIT 100')).rows,null,2));return;}
       if(cmd==='health'){console.log(JSON.stringify({providers:(await db.query('SELECT * FROM dev_capture.health ORDER BY provider')).rows,jobs:(await db.query('SELECT state,count(*)::int FROM portal.outbox GROUP BY state')).rows},null,2));return;}

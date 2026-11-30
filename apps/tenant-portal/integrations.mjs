@@ -74,7 +74,7 @@ export function createJobProcessor({coreOrigin,scannerOrigin,emailOrigin,tenantO
  const mail=emailOrigin?jsonClient(emailOrigin,tokenFor(emailOrigin),fetcher):null;
  const scanner=scannerOrigin?strictOrigin(scannerOrigin):null,scanToken=scanner?tokenFor(scanner):null;
  const objects=storage??(bucket?createQuarantineStorage({bucket,fetcher}):null);
- const safeEvents=new Set(["request_received","staff_reply","tenant_reply","action_required","request_resolved","status_changed","urgent_acknowledged","urgent_triage_required","triage_required","request_reopened","resolution_confirmed","appointment_confirmed","appointment_reminder","appointment_response","document_issued","property_notice","onboarding_update"]);
+ const safeEvents=new Set(["request_received","staff_reply","tenant_reply","action_required","request_resolved","status_changed","urgent_acknowledged","urgent_triage_required","triage_required","request_reopened","resolution_confirmed","appointment_confirmed","appointment_reminder","appointment_response","document_issued","property_notice","onboarding_update","staff_followup_due","staff_response_overdue"]);
  async function process(job){
   if(!job||!id(job.id)||!id(job.lease)||!Number.isSafeInteger(job.attempt)||job.attempt<1||job.attempt>10)throw Error("Invalid job lease");
   const key="tenant-job-"+job.id;
