@@ -41,6 +41,7 @@ import { invoiceWebhook } from './stripe.mjs';
 import { manageProperty, registerProperty, invitationCode, redeem } from './invitations.mjs';
 import { proposalDetails, proposalView } from './proposals.mjs';
 import { requestView } from './request-view.mjs';
+import { adminToday, adminInbox, adminConfiguration, changeAdminOperations, ticketOperationsPanel, changeTicketOperations, routeNewRequest, recordStaffResponse } from './admin-operations.mjs';
 
 const routes =
   /^\/(?:account|signin|signout|auth|onboarding|client|tenant|admin|workspace-assets)(?:\/|$)/;
@@ -203,6 +204,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
       role: Object.hasOwn(roleNames, root) || root === 'onboarding' ? root : 'account',
       path,
       user: null,
+      phase2: env.APP_ENV === 'local',
     };
     let tenantValues;
     try {
@@ -326,6 +328,11 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
           missing();
         }
         if (root === 'admin' && module==='access' && parts.length===2) return html(await accessPage(db,ctx));
+        if (ctx.phase2 && root === 'admin') {
+          if (parts.length === 1) return html(await adminToday(db,ctx));
+          if (parts.length === 2 && module === 'requests') return html(await adminInbox(db,ctx,url));
+          if (parts.length === 2 && module === 'operations') return html(await adminConfiguration(db,ctx));
+        }
         if (root === 'account' && parts.length === 1)
           return html(
             shell(
@@ -441,7 +448,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
             });
           }
           if (action) missing();
-          return html(requestView(ctx, r, await detail(db, u, root, r), Boolean(storage)));
+          return html(requestView(ctx, r, await detail(db, u, root, r), Boolean(storage), ctx.phase2 && root === 'admin' ? await ticketOperationsPanel(db,ctx,r) : ''));
         }
         if (module === 'documents' && uuid(id) && parts.length === 3) {
           const d = await issuedDocument(db, u, root, id);
@@ -489,6 +496,8 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
             missing();
           }
           if(root==='admin' && module==='access' && parts.length===3) return changeAccess(tx,u,id,data);
+          if(ctx.phase2 && root==='admin' && module==='operations' && parts.length===3) return changeAdminOperations(tx,u,id,data);
+          if(ctx.phase2 && root==='admin' && module==='requests' && uuid(id) && parts.length===4 && action.startsWith('ops-')) return changeTicketOperations(tx,u,id,action.slice(4),data);
           if(root==='onboarding' && module==='invitation' && parts.length===2) return await redeemStaff(tx,u,data.get('code')) ? '/admin' : redeem(tx,u,data);
           if (root === 'onboarding' && module === 'applications' && !id) {
             const a = await startApplication(tx, u, data.get('sector')),
@@ -515,21 +524,16 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
           if (!Object.hasOwn(roleNames, root)) missing();
           if (['requests', 'services'].includes(module) && parts.length === 2) {
             if (module === 'services' && root !== 'client') missing();
-            return (
-              base +
-              '/requests/' +
-              (await createRequest(
-                tx,
-                u,
-                root,
-                data,
-                module === 'services' ? 'service' : 'request',
-              ))
-            );
+            const created = await createRequest(tx,u,root,data,module === 'services' ? 'service' : 'request');
+            if(ctx.phase2) await routeNewRequest(tx,u,created);
+            return base + '/requests/' + created;
           }
           if (module === 'requests' && uuid(id) && parts.length === 4) {
             if (upload) await attach(tx, u, root, id, data, storage);
-            else await changeRequest(tx, u, root, id, action, data);
+            else {
+              await changeRequest(tx, u, root, id, action, data);
+              if(ctx.phase2 && root==='admin' && action==='reply') await recordStaffResponse(tx,u,id,data.get('audience'));
+            }
             return base + '/requests/' + id;
           }
           if (root === 'admin' && module === 'properties' && parts.length === 2)

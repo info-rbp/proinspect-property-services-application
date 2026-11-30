@@ -14,7 +14,7 @@ import {
   shell,
 } from './views.mjs';
 
-export function requestView(ctx, r, data, evidenceEnabled) {
+export function requestView(ctx, r, data, evidenceEnabled, operationalPanel = '') {
   const { role, user } = ctx,
     base = '/' + role + '/requests/' + r.id,
     staff = role === 'admin',
@@ -277,5 +277,5 @@ export function requestView(ctx, r, data, evidenceEnabled) {
       ),
     );
   }
-  return shell(ctx, r.subject, body);
+  return shell(ctx, r.subject, operationalPanel + body);
 }

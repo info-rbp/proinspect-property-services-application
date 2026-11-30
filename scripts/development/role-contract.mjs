@@ -19,6 +19,11 @@ export async function installRoleContract(db,web,worker) {
   await grant(w,'INSERT (issuer,subject,label,verified_email)',['portal.accounts']);
   await grant(w,'INSERT (account_id,can_assess,can_approve)',['portal.intake_staff']);
   await grant(w,'INSERT', ['portal.properties','portal.property_access','portal.tenancy_members','portal.invitations','portal.requests','portal.approvals','portal.work_orders','portal.appointments','portal.invoices','portal.receipts','foundation.memberships','foundation.staff_invitations','portal.logins','portal.sessions','portal.tenancies','portal.notices','portal.messages','portal.documents','portal.attachments','portal.outbox','portal.audit','portal.stripe_events','foundation.history','onboarding.submission_snapshots','onboarding.reviews','onboarding.events','onboarding.outbox','onboarding.proposal_items','onboarding.agreement_receipts','onboarding.payment_requirements','onboarding.application_links','onboarding.applications','onboarding.step_responses','onboarding.information_requests','onboarding.proposals']);
+  // Phase 2 development rehearsal: explicit new operational privileges, no worker access.
+  await grant(w,'SELECT',['foundation.ticket_controls','foundation.routing_rules','foundation.ticket_views','foundation.ticket_links','foundation.response_templates','foundation.ticket_events']);
+  await grant(w,'INSERT',['foundation.ticket_controls','foundation.routing_rules','foundation.ticket_views','foundation.ticket_links','foundation.response_templates','foundation.ticket_events']);
+  await grant(w,'UPDATE (assignee,first_response_at,followup_at)',['foundation.ticket_controls']);
+  await grant(w,'DELETE',['foundation.ticket_views']);
   // Grant only mutable columns used by the existing HTTP handlers.
   for(const [table,columns] of Object.entries({
     'portal.accounts':'label,verified_email,enabled',
