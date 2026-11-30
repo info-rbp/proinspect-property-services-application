@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
-import { PortalError } from "./domain.mjs";
+import { PortalError, requestInput, field } from "./domain.mjs";
 const OP_METHODS=Object.freeze({
- memberships:"memberships",list:"list",create:"create",details:"details",markRead:"markRead",reply:"reply",update:"update",resolution:"resolution",uploadMany:"uploadMany",download:"download",workOrder:"workOrder",documents:"documents",document:"document",appointments:"appointments",appointmentResponse:"appointmentResponse"
+ memberships:"memberships",list:"list",create:"create",details:"details",markRead:"markRead",reply:"reply",update:"update",resolution:"resolution",uploadMany:"uploadMany",download:"download",workOrder:"workOrder",documents:"documents",document:"document",appointments:"appointments",appointmentResponse:"appointmentResponse",notices:"notices",staffProperties:"staffProperties",verifyContacts:"verifyContacts",staffAppointments:"staffAppointments",acknowledgeUrgent:"acknowledgeUrgent"
 });
-const READ_OPS=new Set(["memberships","list","details","download","documents","document","appointments"]);
+const READ_OPS=new Set(["memberships","list","details","download","documents","document","appointments","notices","staffProperties","staffAppointments"]);
 const validToken=t=>typeof t==="string"&&/^[A-Za-z0-9_-]{43}$/.test(t);
 export function strictOrigin(value){
  let u;try{u=new URL(value)}catch{throw new Error("An approved HTTPS origin is required")}
@@ -82,7 +82,18 @@ export function makeCoreGateway(store,{authorizeService,allowSynthetic=false}={}
     return respond(200,await store.uploadMany(u,id,files.map(f=>({name:f.name,bytes:Buffer.from(f.base64,"base64")}))))
    }
    if(operation==="download"){const a=await store.download(u,...args);return respond(200,{filename:a.filename,mime:a.mime,base64:Buffer.from(a.bytes).toString("base64")})}
-   return respond(200,await store[OP_METHODS[operation]](u,...args));
+   if(operation==="create"){
+    const [tenancy,input]=args;if(!input||typeof input!=="object")return respond(400);
+    const fields=new Map([["category",input.category],["subtype",input.subtype],["context",input.context],["preference",input.preference],["subject",input.title],["description",input.description],["priority",input.priority],["urgentKind",input.urgentKind],["nonce",input.nonce]]);
+    return respond(200,await store.create(u,field(tenancy,"Property",80),requestInput(fields)))
+   }
+   const result=await store[OP_METHODS[operation]](u,...args);
+   if(u.role==="tenant"&&(operation==="details"||operation==="list")){
+    const clean=t=>{const {owner_id,nonce,assigned,...visible}=t;return visible};
+    if(operation==="list")return respond(200,{...result,rows:result.rows.map(clean)});
+    return respond(200,{...result,ticket:clean(result.ticket),events:[],workOrder:null,canManage:false});
+   }
+   return respond(200,result);
   }catch(e){return respond(e instanceof PortalError?e.status:e instanceof SyntaxError?400:503)}
  };
 }

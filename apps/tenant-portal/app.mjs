@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { PortalError, requestInput, field } from "./domain.mjs";
-import { page,signin,listPage,newPage,detailPage,tenancyPage,documentsPage,helpPage,accountPage } from "./ui.mjs";
+import { page,signin,listPage,newPage,detailPage,tenancyPage,documentsPage,helpPage,accountPage,staffPropertiesPage,staffAppointmentsPage } from "./ui.mjs";
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Content-Security-Policy":"default-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"};
 const response=(body,status=200,extra={})=>new Response(body,{status,headers:{...headers,"Content-Type":"text/html; charset=utf-8",...extra}});
 const redirect=(location,extra={})=>response(null,303,{Location:location,...extra});
@@ -40,9 +40,11 @@ export function makeHandler(store,origin,{mode="local"}={}){
    if(p==="/signin"&&method!=="POST")return redirect("/");
    if(method!=="POST"){
     if(p==="/account")return response(accountPage(u));
+    if(p==="/staff/properties"&&u.role==="admin")return response(staffPropertiesPage(u,await store.staffProperties(u)));
+    if(p==="/staff/appointments"&&u.role==="admin")return response(staffAppointmentsPage(u,await store.staffAppointments(u)));
     if(p==="/")return response(listPage(u,await store.list(u,Object.fromEntries(url.searchParams)),url,await store.memberships(u),await store.appointments(u)));
     if(p==="/new"&&u.role==="tenant")return response(newPage(u,await store.memberships(u),url.searchParams.get("category")));
-    if(p==="/tenancy"&&u.role==="tenant")return response(tenancyPage(u,await store.memberships(u),await store.appointments(u)));
+    if(p==="/tenancy"&&u.role==="tenant")return response(tenancyPage(u,await store.memberships(u),await store.appointments(u),await store.notices(u)));
     if(p==="/documents"&&u.role==="tenant")return response(documentsPage(u,await store.documents(u),url));
     if(p==="/help"&&u.role==="tenant")return response(helpPage(u,url,await store.memberships(u)));
     const doc=p.match(/^\/documents\/([^/]+)$/);if(doc){const d=await store.document(u,doc[1]);return response(d.body,200,{"Content-Type":"text/plain; charset=utf-8","Content-Disposition":'attachment; filename="tenancy-information.txt"'})}
@@ -53,13 +55,15 @@ export function makeHandler(store,origin,{mode="local"}={}){
     if(p==="/requests"){
      const id=await store.create(u,field(form.get("tenancy"),"Property",80),requestInput(form));return redirect("/requests/"+id)
     }
+    const contact=p.match(/^\/staff\/properties\/([^/]+)\/contacts$/);if(contact){await store.verifyContacts(u,contact[1],{label:form.get("label"),channel:form.get("channel"),afterHours:form.get("afterHours"),reference:form.get("reference"),confirmed:form.get("confirmed")});return redirect("/staff/properties")}
     const appointment=p.match(/^\/appointments\/([^/]+)\/response$/);if(appointment){await store.appointmentResponse(u,appointment[1],form.get("response"),form.get("details"));return redirect("/tenancy#appointments")}
-    const m=p.match(/^\/requests\/([^/]+)\/(reply|triage|attachments|work-order|resolution)$/);
+    const m=p.match(/^\/requests\/([^/]+)\/(reply|triage|attachments|work-order|resolution|urgent-ack)$/);
     if(m){
      const [,id,action]=m;
      if(action==="reply")await store.reply(u,id,form.get("body"),form.get("kind"));
      if(action==="triage")await store.update(u,id,{status:form.get("status"),priority:form.get("priority"),assigned:form.get("assigned"),revision:form.get("revision")});
      if(action==="work-order")await store.workOrder(u,id);
+     if(action==="urgent-ack")await store.acknowledgeUrgent(u,id,form.get("details"));
      if(action==="resolution")await store.resolution(u,id,form.get("decision"),form.get("details"));
      if(action==="attachments"){const files=form.getAll("file");if(!files.length||files.length>10||files.some(f=>!(f instanceof File)||!f.size||f.size>10*1024*1024))throw new PortalError(400,"Choose up to 10 files, each up to 10 MB.");const evidence=await Promise.all(files.map(async f=>({name:f.name,bytes:Buffer.from(await f.arrayBuffer())})));await store.uploadMany(u,id,evidence)}
      return redirect("/requests/"+id);
