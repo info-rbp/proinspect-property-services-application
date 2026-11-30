@@ -304,3 +304,20 @@
 .site .pi-service-detail .pi-deep .mkt-report-preview .mkt-report-subtitle {color:#163e42;}
 .site .pi-solution-grid-thirds:has(.pi-solution-photo) .pi-solution-image {aspect-ratio:1.45;}
 @media(max-width:760px){.site .pi-solution-grid:has(.pi-solution-photo) {grid-template-columns:minmax(0,1fr);}.site .pi-solution-grid-thirds:has(.pi-solution-photo) .pi-solution-image {aspect-ratio:1.65;}}
+
+/* Approved Vikal model media — retain the existing editorial grid and never crop plans. */
+.site .pi-vikal-figure {margin:0;min-width:0;}
+.site .pi-vikal-figure .pi-vikal-image {display:block;width:100%;height:auto;max-width:100%;border-radius:3px;}
+.site .pi-vikal-figure figcaption,.site .pi-vikal-credit {font-size:.79rem;line-height:1.5;margin:.5rem 0 0;overflow-wrap:anywhere;}
+.site .pi-vikal-catalogue .pi-vikal-credit {font-size:.78rem;margin-bottom:.8rem;}
+.site .pi-vikal-catalogue .pi-solution-image {object-fit:cover;}
+.site .pi-editorial-hero-image .pi-vikal-figure {width:100%;}
+.site .pi-editorial-hero-image .pi-vikal-figure .pi-vikal-image {aspect-ratio:1.45;object-fit:cover;}
+.site .pi-vikal-plan-stack {display:grid;gap:1.5rem;margin-block:1.5rem;}
+.site .pi-vikal-plan {padding:clamp(.6rem,2vw,1.5rem);border:1px solid var(--mkt-line,#b8c8c5);background:#fff;}
+.site .pi-vikal-plan .pi-vikal-image {aspect-ratio:auto;object-fit:contain;}
+.site .pi-vikal-expand {display:block;width:100%;min-width:0;}
+.site .pi-vikal-expand:focus-visible {outline:3px solid #0e6a65;outline-offset:4px;}
+.site .pi-vikal-gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1rem,2vw,1.6rem);margin-block:1.5rem;}
+.site .pi-vikal-gallery .pi-vikal-image {aspect-ratio:1.65;object-fit:contain;background:#f4f6f4;}
+@media(max-width:760px){.site .pi-vikal-gallery {grid-template-columns:minmax(0,1fr);}}
