@@ -1,0 +1,45 @@
+import {test,expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {randomUUID} from 'node:crypto';
+import {settings} from '../../scripts/development/environment.mjs';
+import {withDatabase} from '../../scripts/development/database.mjs';
+import {authenticator} from '../../scripts/development/provider.mjs';
+import {profiles,staffProfiles} from '../../scripts/development/seed.mjs';
+
+async function login(page,email,mode='signin',staff=false) {
+ await page.goto('/signin');await page.getByRole('link',{name:'Continue to sign in'}).click();
+ await page.getByLabel('Synthetic email').fill(email);await page.getByLabel('Account action').selectOption(mode);
+ await page.getByRole('button',{name:'Send verification code'}).click();
+ const s=await settings();
+ const otp=await withDatabase(s,async db=>(await db.query('SELECT content FROM dev_capture.mailbox WHERE recipient=$1 AND expires>now() ORDER BY id DESC LIMIT 1',[email])).rows[0].content);
+ await page.getByLabel('Verification code',{exact:true}).fill(otp);
+ if(staff) await page.getByLabel('Authenticator code').fill(authenticator(s,email.split('@')[0]));
+ await page.getByRole('button',{name:'Verify and continue'}).click();
+}
+test('each synthetic identity signs in through the issuer and receives its assigned workspaces',async({browser})=>{
+ const expected={prospect:[],owner:['Client Portal'],agency:['Client Portal'],delegate:['Client Portal'],tenant:['Tenant Portal'],operations:['Admin Portal'],assessor:['Admin Portal'],approver:['Admin Portal'],finance:['Admin Portal'],administrator:['Admin Portal']};
+ for(const name of Object.keys(profiles)) {
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:5193',viewport:{width:390,height:844}});
+  try {
+   const page=await context.newPage();await login(page,name+'@example.test','signin',staffProfiles.includes(name));
+   await expect(page.getByRole('heading',{name:'My account'})).toBeVisible();
+   for(const label of ['Client Portal','Tenant Portal','Admin Portal']) await expect(page.getByRole('main').getByRole('link',{name:label,exact:true})).toHaveCount(expected[name].includes(label)?1:0);
+   if(name==='administrator'){
+    await page.goto('/admin/access');await expect(page.getByRole('heading',{name:'Account access'})).toBeVisible();
+    for(const width of [320,768,1280]) {
+     await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    }
+    expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations.map(v=>v.id)).toEqual([]);
+   }
+   await page.getByRole('button',{name:'Sign out'}).click();await expect(page).toHaveURL(/\/signin$/);
+  } finally {await context.close();}
+ }
+});
+test('registration verifies an isolated mailbox and recovery revokes the older session',async({browser})=>{
+ const a=await browser.newContext({baseURL:'http://127.0.0.1:5193'}),b=await browser.newContext({baseURL:'http://127.0.0.1:5193'});
+ try{
+  const p=await a.newPage(),q=await b.newPage(),email=randomUUID()+'@example.test';
+  await login(p,email,'register');await expect(p).toHaveURL(/\/account$/);expect((await p.goto('/admin/access')).status()).toBe(404);
+  await login(q,email,'recover');await expect(q).toHaveURL(/\/account$/);await p.goto('/account');await expect(p).toHaveURL(/\/signin\?/);
+ } finally{await a.close();await b.close();}
+});

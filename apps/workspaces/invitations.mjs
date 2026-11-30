@@ -9,7 +9,7 @@ export const invitationCode = (csrf, id) =>
 export const propertyTenancies = (db, id) =>
   rows(
     db,
-    'SELECT id,label FROM portal.tenancies WHERE property_id=$1 AND active ORDER BY label,id',
+    'SELECT id,label FROM portal.tenancies WHERE property_id=$1 AND active AND (starts IS NULL OR starts<=CURRENT_DATE) AND (ends IS NULL OR ends>=CURRENT_DATE) ORDER BY label,id',
     [id],
   );
 export async function registerProperty(db, u, data) {
@@ -137,7 +137,7 @@ export async function redeem(db, u, form) {
     )) ?? missing();
   if (inv.role === 'tenant') {
     if (
-      !(await one(db, 'SELECT id FROM portal.tenancies WHERE id=$1 AND active FOR SHARE', [
+      !(await one(db, 'SELECT id FROM portal.tenancies WHERE id=$1 AND active AND (starts IS NULL OR starts<=CURRENT_DATE) AND (ends IS NULL OR ends>=CURRENT_DATE) FOR SHARE', [
         inv.tenancy_id,
       ]))
     )

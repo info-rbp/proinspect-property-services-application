@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat,readFile } from 'node:fs/promises';
 import { resolve,extname,sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath,pathToFileURL } from 'node:url';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createRequestHandler } from 'react-router';
@@ -10,8 +10,10 @@ import * as build from '../build/server/index.js';
 import { readConfig,clientAddress } from './config.mjs';
 import { createWorkspaceHandler, isWorkspacePath } from '../../workspaces/handler.mjs';
 const release=JSON.parse(await readFile(new URL('../build/server/release.json',import.meta.url),'utf8'));
-const config=readConfig({...process.env,BUILD_SHA:release.source||process.env.BUILD_SHA});
-const workspaces=createWorkspaceHandler(process.env,config.env.APP_ORIGIN);
+export function startServer(input=process.env,dependencies={},localIdentity=null) {
+const config=readConfig({...input,BUILD_SHA:release.source||input.BUILD_SHA});
+if(localIdentity && (config.env.APP_ENV!=='local'||new URL(config.env.APP_ORIGIN).hostname!=='127.0.0.1')) throw Error('Development identity requires loopback.');
+const workspaces=createWorkspaceHandler(input,config.env.APP_ORIGIN,dependencies);
 const handler=createRequestHandler(build,'production');
 const publicRequest=build.entry.module.handlePublicRequest;
 if(typeof publicRequest!=='function')throw new Error('Server build is missing portable request entry');
@@ -50,6 +52,12 @@ const server=createServer(async(req,res)=>{
   if(!req.url||!req.url.startsWith('/')||req.url.startsWith('//')||req.url.includes('\\'))return plain(res,400,'Invalid request target');
   // Never derive the public origin from arbitrary Host or forwarded headers.
   const url=new URL(config.env.APP_ORIGIN+req.url);
+  if(localIdentity && url.pathname.startsWith('/development/identity/')){
+    if(req.headers.host!==new URL(config.env.APP_ORIGIN).host) return plain(res,400,'Invalid development host');
+    const data=req.method==='POST'?await body(req):undefined;
+    const request=new Request(url,{method:req.method,headers:req.headers,body:data});
+    return await sendResponse(req,res,await localIdentity(request));
+  }
   if(isWorkspacePath(url.pathname)){
     const headers=new Headers();for(const [name,v] of Object.entries(req.headers))if(typeof v==='string')headers.set(name,v);
     const request=new Request(url,{method:req.method,headers,signal:controller.signal,...(!['GET','HEAD'].includes(req.method)?{body:Readable.toWeb(req),duplex:'half'}:{})});
@@ -73,5 +81,9 @@ const server=createServer(async(req,res)=>{
  }
 });
 server.requestTimeout=35000;server.headersTimeout=15000;server.keepAliveTimeout=5000;
-server.listen(config.port,'0.0.0.0',()=>console.log(JSON.stringify({severity:'INFO',event:'marketing_ready',port:config.port,environment:config.env.APP_ENV,source:config.env.BUILD_SHA})));
+server.listen(config.port,localIdentity?'127.0.0.1':'0.0.0.0',()=>console.log(JSON.stringify({severity:'INFO',event:'marketing_ready',port:config.port,environment:config.env.APP_ENV,source:config.env.BUILD_SHA})));
 for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>{server.close(async()=>{await workspaces.close();process.exit(0);});setTimeout(()=>process.exit(1),9000).unref();});
+
+return server;
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) startServer();

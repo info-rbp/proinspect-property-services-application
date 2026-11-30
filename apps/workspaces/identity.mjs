@@ -160,6 +160,7 @@ export function identityProvider(settings, origin, fetcher) {
           ],
         );
         if (!u.enabled) fail(403, 'Account access is unavailable.');
+        await db.query("INSERT INTO portal.audit(actor,event,record_id) VALUES($1,'signed_in',$1)",[u.id]);
         await db.query('DELETE FROM portal.sessions WHERE expires<=now() OR token_hash=$1', [
           digest(cookieValue(request, origin, 'workspace')),
         ]);

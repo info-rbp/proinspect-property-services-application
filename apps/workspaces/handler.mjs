@@ -1,3 +1,4 @@
+import {accessAdmin,accessPage,changeAccess,redeemStaff} from './account-access.mjs';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { PortalError } from '../tenant-portal/domain.mjs';
@@ -312,7 +313,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
       }
       const roles = await rolesFor(db, u);
       if (Object.hasOwn(roleNames, root) && !roles.includes(root)) missing();
-      if (root === 'admin') ctx.intake = await intakeRole(db, u);
+      if (root === 'admin') {ctx.intake = await intakeRole(db, u);ctx.accessAdmin=await accessAdmin(db,u);}
       const base = '/' + root;
       if (read) {
         if (api) {
@@ -324,6 +325,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
             return await applicantResponse(db, u, action);
           missing();
         }
+        if (root === 'admin' && module==='access' && parts.length===2) return html(await accessPage(db,ctx));
         if (root === 'account' && parts.length === 1)
           return html(
             shell(
@@ -464,13 +466,17 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
           [...data.entries()].filter(([key, val]) => key !== 'csrf' && typeof val === 'string'),
         );
       if (root === 'signout' && parts.length === 1) {
-        await db.query('DELETE FROM portal.sessions WHERE token_hash=$1', [
-          digest(cookieValue(request, origin, 'workspace')),
-        ]);
+        await transaction(db,async tx=>{
+          await tx.query('DELETE FROM portal.sessions WHERE token_hash=$1',[digest(cookieValue(request,origin,'workspace'))]);
+          await tx.query("INSERT INTO portal.audit(actor,event,record_id) VALUES($1,'signed_out',$1)",[u.id]);
+        });
         return redirect('/signin', [cookie(origin, 'workspace', '', 0)]);
       }
-      const result = await transaction(db, (tx) =>
-        once(tx, u.id, key, request.method + ' ' + path + ' ' + fingerprint, async () => {
+      const result = await transaction(db, async (tx) => {
+        const current=await one(tx,'SELECT a.id FROM portal.accounts a JOIN portal.sessions s ON s.account_id=a.id WHERE a.id=$1 AND a.enabled AND s.token_hash=$2 AND s.expires>now() FOR SHARE OF a,s',[u.id,digest(cookieValue(request,origin,'workspace'))]);
+        if(!current) fail(401,'Sign in to continue.');
+        await tx.query("SELECT set_config('proinspect.actor',$1,true)",[u.id]);
+        return once(tx, u.id, key, request.method + ' ' + path + ' ' + fingerprint, async () => {
           if (api) {
             if (id === 'applications' && uuid(action) && parts.length === 6) {
               const step = parts[5];
@@ -482,8 +488,8 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
             }
             missing();
           }
-          if (root === 'onboarding' && module === 'invitation' && parts.length === 2)
-            return redeem(tx, u, data);
+          if(root==='admin' && module==='access' && parts.length===3) return changeAccess(tx,u,id,data);
+          if(root==='onboarding' && module==='invitation' && parts.length===2) return await redeemStaff(tx,u,data.get('code')) ? '/admin' : redeem(tx,u,data);
           if (root === 'onboarding' && module === 'applications' && !id) {
             const a = await startApplication(tx, u, data.get('sector')),
               service = data.get('service');
@@ -531,8 +537,8 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
           if (root === 'admin' && module === 'properties' && uuid(id) && parts.length === 4)
             return manageProperty(tx, u, id, action, data);
           missing();
-        }),
-      );
+        });
+      });
       if (result?.invitation)
         return html(
           shell(
@@ -543,7 +549,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
               '<p>Share this code privately with the intended recipient. It expires in 48 hours. They can enter it after signing in at My account.</p><p><code>' +
                 invitationCode(u.csrf, result.invitation) +
                 '</code></p>',
-            ) + link('/admin/properties/' + id, 'Return to property'),
+            ) + link(module==='access'?'/admin/access':'/admin/properties/'+id,'Return to administration'),
           ),
         );
       return api ? await applicantResponse(db, u, result.applicationId) : redirect(result);

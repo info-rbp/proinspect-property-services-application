@@ -129,6 +129,7 @@ export function shell(ctx, title, body, { script, style, heading = true } = {}) 
   const links = [...(nav[role] ?? [])];
   if (role === 'admin' && (intake?.can_assess || intake?.can_approve))
     links.push(['applications', 'Onboarding assessments']);
+  if(role==='admin' && ctx.accessAdmin) links.push(['access','Account access']);
   const sidebar = links.length
     ? '<aside class="sidebar"><nav aria-label="' +
       esc(names[role]) +

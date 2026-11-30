@@ -197,7 +197,7 @@ export async function registerPage(db, ctx, url, module, id) {
                 await rows(
                   db,
                   `SELECT n.title,n.body,p.label FROM portal.notices n JOIN portal.tenancy_members m ON m.tenancy_id=n.tenancy_id AND m.account_id=$1 AND m.active
-        JOIN portal.tenancies t ON t.id=n.tenancy_id JOIN portal.properties p ON p.id=t.property_id ORDER BY n.issued_at DESC`,
+        JOIN portal.tenancies t ON t.id=n.tenancy_id JOIN portal.properties p ON p.id=t.property_id WHERE (t.starts IS NULL OR n.issued_at::date>=t.starts) AND (t.ends IS NULL OR n.issued_at::date<=t.ends) AND (t.starts IS NULL OR t.starts<=CURRENT_DATE) ORDER BY n.issued_at DESC`,
                   [user.id],
                 ),
                 'No property notices have been issued.',

@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {transaction} from '../../apps/workspaces/db.mjs';
 import {devIssuer} from './environment.mjs';
@@ -16,6 +17,8 @@ export async function seed(pool) {
  await transaction(pool,async db=>{
   await db.query('SELECT pg_advisory_xact_lock(310101)');
   const put=(sql,params)=>db.query(sql+' ON CONFLICT DO NOTHING',params);
+  await db.query(await readFile(new URL('./capture.sql',import.meta.url),'utf8'));
+  for(const [key,label] of Object.entries(profiles)) await put('INSERT INTO dev_capture.identities(email,subject,label,staff) VALUES($1,$2,$3,$4)',[key+'@example.test',key,label,staffProfiles.includes(key)]);
   for (const [key,label] of Object.entries(profiles)) await put(
    'INSERT INTO portal.accounts(id,issuer,subject,label,verified_email) VALUES($1,$2,$3,$4,$5)',
    [sampleId(key),devIssuer,key,label,key+'@example.test']);

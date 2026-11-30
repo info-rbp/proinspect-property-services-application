@@ -41,7 +41,7 @@ jobs:
         run: pnpm test:admin-browser
       - name: Shared PostgreSQL migrations and cross-role workflows
         run: |
-          psql "$WORKSPACE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/postgresql/001_onboarding.sql -f database/postgresql/002_workspaces.sql
+          for migration in database/postgresql/[0-9]*.sql; do psql "$WORKSPACE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"; done
           pnpm test:workspaces
       - name: Node HTTP server acceptance
         env:
