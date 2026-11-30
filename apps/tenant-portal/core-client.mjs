@@ -67,8 +67,8 @@ export function makeCoreGateway(store,{authorizeService,allowSynthetic=false}={}
    if(new URL(request.url).pathname!=="/v1/tenant-portal/rpc"||request.method!=="POST")return respond(404);
    if(!await authorizeService(request))return respond(403);
    if(!request.headers.get("content-type")?.startsWith("application/json"))return respond(415);
-   const len=Number(request.headers.get("content-length")??0);if(len>43*1024*1024)return respond(413);
-   const raw=await request.text();if(Buffer.byteLength(raw)>43*1024*1024)return respond(413);
+   const len=Number(request.headers.get("content-length")??0);if(len>28*1024*1024)return respond(413);
+   const raw=await request.text();if(Buffer.byteLength(raw)>28*1024*1024)return respond(413);
    const {version,operation,args}=JSON.parse(raw);if(version!==1||!Array.isArray(args)||typeof operation!=="string")return respond(400);
    if(operation==="redeem"){if(args.length!==1||!validToken(args[0]))return respond(400);return respond(200,await store.redeem(args[0]))}
    const token=request.headers.get("x-proinspect-session");if(!validToken(token))return respond(401);

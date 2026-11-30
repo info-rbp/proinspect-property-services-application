@@ -28,3 +28,7 @@ This is a functional local vertical slice, not a deployed service. The target re
 ## UI and acceptance additions
 
 Admin detail includes a responsive adjacent ticket inbox on wider screens. Both roles have a read-only account page and explicit sign-out. Browser checks exercise the real local server adapter from separate 320px tenant and desktop administrator browser contexts, including status, message visibility and an automated accessibility scan. Run `pnpm exec playwright install chromium` then `pnpm test:tenant:browser`; full CI includes the browser test. Automated accessibility checks are not a substitute for human assistive-technology review.
+
+## Priority 0 / Priority 1 upgrade
+
+See [Tenant Portal release contract](TENANT_PORTAL_RELEASE_CONTRACT.md) for the enhanced workflow, staged integration adapters, verified service requirements, and launch gates. The local runtime remains synthetic and local only.

@@ -37,5 +37,15 @@ test("mobile tenant and desktop admin share the authorised request lifecycle",as
   await tenant.reload();await expect(tenant.getByText("In progress",{exact:true})).toBeVisible();await expect(tenant.getByText("Public update",{exact:true})).toBeVisible();await expect(tenant.getByText("Private note",{exact:true})).toHaveCount(0);
   await tenant.getByLabel("Add an update").fill("Tenant follow-up");await tenant.getByRole("button",{name:"Send update"}).click();
   await admin.reload();await expect(admin.getByText("Tenant follow-up",{exact:true})).toBeVisible();
+  await admin.getByLabel("Status",{exact:true}).selectOption("Resolved");await admin.getByRole("button",{name:"Save changes"}).click();
+  await tenant.reload();await expect(tenant.getByRole("heading",{name:"Has the issue been resolved?"})).toBeVisible();
+  await tenant.getByLabel("Resolution response").selectOption("reopen");await tenant.getByLabel("Details (required to reopen)").fill("Still leaking");
+  await tenant.getByRole("button",{name:"Send resolution response"}).click();
+  await expect(tenant.getByText("Tenant reopened the request",{exact:true})).toBeVisible();
+  await tenant.getByRole("link",{name:"My Tenancy",exact:true}).click();await expect(tenant.getByRole("heading",{name:"Inspections and appointments"})).toBeVisible();
+  await expect.poll(()=>tenant.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await tenant.getByRole("link",{name:"Documents",exact:true}).click();await expect(tenant.getByText("Example tenancy information",{exact:true})).toBeVisible();
+  await tenant.getByRole("link",{name:"Help Centre",exact:true}).click();await tenant.getByLabel("Search guidance").fill("bond");await tenant.getByRole("button",{name:"Search",exact:true}).click();
+  await expect(tenant.getByText("Moving out and bond",{exact:true})).toBeVisible();
  }finally{await tenantContext.close();await adminContext.close();await new Promise(resolve=>server.close(resolve));store.close();}
 });

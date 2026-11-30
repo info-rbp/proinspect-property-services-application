@@ -9,7 +9,7 @@ const makeStore=createCoreClient({coreOrigin,getServiceToken:createServiceTokenP
 const server=createServer(async(req,res)=>{
  try{
   if(!req.url?.startsWith("/")||req.url.startsWith("//")||req.url.includes("\\")){res.writeHead(400);res.end("Invalid request");return}
-  const chunks=[];let size=0;for await(const chunk of req.iterator({destroyOnReturn:false})){size+=chunk.length;if(size>30*1024*1024+65536){res.writeHead(413,{"Connection":"close"});res.end("Request too large");return}chunks.push(chunk)}
+  const chunks=[];let size=0;for await(const chunk of req.iterator({destroyOnReturn:false})){size+=chunk.length;if(size>20*1024*1024+65536){res.writeHead(413,{"Connection":"close"});res.end("Request too large");return}chunks.push(chunk)}
   const headers=new Headers(req.headers);for(const h of ["authorization","x-serverless-authorization","x-proinspect-session","x-proinspect-csrf","x-forwarded-host","x-forwarded-for"])headers.delete(h);
   const request=new Request(origin+req.url,{method:req.method,headers,body:["GET","HEAD"].includes(req.method)?undefined:Buffer.concat(chunks)});
   const response=await makeHandler(makeStore(),origin,{mode:"staging"})(request);

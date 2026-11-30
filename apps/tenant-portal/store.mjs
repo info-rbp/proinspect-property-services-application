@@ -193,7 +193,7 @@ export function openStore(path=":memory:"){
   run("INSERT INTO attachments(id,ticket_id,uploader_id,filename,mime,bytes,state,created) VALUES(?,?,?,?,?,?,?,?)",aid,id,u.id,file,mime,bytes,"quarantined",now());event(id,u,"attachment_quarantined",aid);return aid;
  }
  function uploadMany(u,id,files){return tx(()=>{
-  if(!Array.isArray(files)||!files.length||files.length>10||files.reduce((n,f)=>n+f.bytes.length,0)>30*1024*1024)throw new PortalError(400,"Choose up to 10 files with a combined limit of 30 MB.");
+  if(!Array.isArray(files)||!files.length||files.length>10||files.reduce((n,f)=>n+f.bytes.length,0)>20*1024*1024)throw new PortalError(400,"Choose up to 10 files with a combined limit of 20 MB.");
   return files.map(f=>uploadOne(u,id,f.name,f.bytes));
  })}
  function upload(u,id,name,bytes){return uploadMany(u,id,[{name,bytes}])[0]}

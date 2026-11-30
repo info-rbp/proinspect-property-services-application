@@ -1,13 +1,15 @@
 import { readFile } from "node:fs/promises";
 import { PortalError, requestInput, field } from "./domain.mjs";
 import { page,signin,listPage,newPage,detailPage,tenancyPage,documentsPage,helpPage,accountPage,staffPropertiesPage,staffAppointmentsPage } from "./ui.mjs";
-const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Content-Security-Policy":"default-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"};
+const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Content-Security-Policy":"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"};
 const response=(body,status=200,extra={})=>new Response(body,{status,headers:{...headers,"Content-Type":"text/html; charset=utf-8",...extra}});
 const redirect=(location,extra={})=>response(null,303,{Location:location,...extra});
 const cookie=(token,secure)=>"pi_session="+token+"; Path=/; HttpOnly; SameSite=Strict; Max-Age="+(token?28800:0)+(secure?"; Secure":"");
 const session=request=>request.headers.get("cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pi_session="))?.slice(11)??"";
 const css=await readFile(new URL("./portal.css",import.meta.url),"utf8");
-const MAX=30*1024*1024+65536;
+const MAX=20*1024*1024+65536;
+const clientScript=await readFile(new URL("./portal.js",import.meta.url),"utf8");
+export const safeReturn=value=>typeof value==="string"&&(/^\/requests\/[A-Za-z0-9_-]{1,120}$/.test(value)||["/","/tenancy","/documents","/help","/account"].includes(value))?value:"/";
 export function makeHandler(store,origin,{mode="local"}={}){
  const secure=new URL(origin).protocol==="https:";
  return async function handler(request){
@@ -19,6 +21,7 @@ export function makeHandler(store,origin,{mode="local"}={}){
    if(!["GET","HEAD","POST"].includes(method))throw new PortalError(405,"Method not allowed.");
    if(p==="/healthz"&&method!=="POST")return response(JSON.stringify({service:"tenant-portal",mode,productionReady:false}),200,{"Content-Type":"application/json"});
    if(p==="/portal.css"&&method!=="POST")return response(css,200,{"Content-Type":"text/css; charset=utf-8"});
+   if(p==="/portal.js"&&method!=="POST")return response(clientScript,200,{"Content-Type":"application/javascript; charset=utf-8"});
    if(method==="POST"){
     if(request.headers.get("origin")!==origin)throw new PortalError(403,"Invalid submission origin.");
     const type=request.headers.get("content-type")??"",isUpload=/^\/requests\/[^/]+\/attachments$/.test(p);
@@ -30,13 +33,13 @@ export function makeHandler(store,origin,{mode="local"}={}){
     try{form=await new Response(bytes,{headers:{"Content-Type":type}}).formData()}catch{throw new PortalError(400,"Invalid form submission.")}
     if(p==="/signin"){
      if(u)throw new PortalError(409,"Sign out before redeeming a new invitation.");
-     const a=await store.redeem(form.get("code"));return redirect("/",{"Set-Cookie":cookie(a.token,secure)})
+     const a=await store.redeem(form.get("code"));return redirect(safeReturn(form.get("returnTo")),{"Set-Cookie":cookie(a.token,secure)})
     }
     if(!u)throw new PortalError(401,"Sign in to continue.");
     await store.requireCsrf(u,form.get("csrf"));
     if(p==="/signout"){await store.logout(token);return redirect("/signin",{"Set-Cookie":cookie("",secure)})}
    }
-   if(!u){if(method==="POST")throw new PortalError(401,"Sign in to continue.");return p==="/signin"?response(signin("",mode)):redirect("/signin")}
+   if(!u){if(method==="POST")throw new PortalError(401,"Sign in to continue.");return p==="/signin"?response(signin("",mode,safeReturn(url.searchParams.get("returnTo")))):redirect(safeReturn(p)==="/"?"/signin":"/signin?"+new URLSearchParams({returnTo:safeReturn(p)}))}
    if(p==="/signin"&&method!=="POST")return redirect("/");
    if(method!=="POST"){
     if(p==="/account")return response(accountPage(u));
@@ -74,7 +77,7 @@ export function makeHandler(store,origin,{mode="local"}={}){
    throw new PortalError(404,"Request or record not found.");
   }catch(e){
    const status=e instanceof PortalError?e.status:500,msg=status>=500?"The request could not be completed. Please try again.":e.message;
-   if(p==="/signin"&&!u)return response(signin(msg,mode),status);
+   if(p==="/signin"&&!u)return response(signin(msg,mode,safeReturn(form?.get("returnTo"))),status);
    if(p==="/requests"&&method==="POST"&&u?.role==="tenant"&&status===400&&form){const values=Object.fromEntries([...form.entries()].filter(([k,v])=>typeof v==="string"&&k!=="csrf"));return response(newPage(u,await store.memberships(u),values.category,msg,values),status)}
    return response(page("Request not completed",'<h1>Request not completed</h1><p><a href="/">Return to workspace</a></p>',u,"",msg),status);
   }
