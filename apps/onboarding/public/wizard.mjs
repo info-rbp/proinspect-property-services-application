@@ -13,13 +13,18 @@ async function init(){
   panel.append(start,link('My applications','/applications'));mount.append(panel);return;
  }
  let app=operational?await api('/applications/'+appId):null,answers=app?{...app.answers}:{},current='identity',dirty=false,busy=false;
- let assets=operational?(await api('/assets')).assets:[];
+ const assets=operational?(await api('/assets')).assets:[];
+ const session=operational?(await api('/session')).actor:null;
  const initialSteps=stepsFor(sector,answers,operational);
  if(operational){const errors=validateApplication(sector,answers,true);current=initialSteps.find(s=>errors[s.id])?.id??'review';}
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
  const getStages=(a=answers)=>stepsFor(sector,a,operational);
  function render(focus=false,temporary={}){
-  const view={...answers,...temporary},stages=getStages(view);
+  const view={...answers,...temporary};
+  const fixture=assets.find(a=>a.id===view.assetRef);
+  if(fixture&&view.assetSource==='existing')for(const [k,v] of Object.entries(fixture.profile))if(view[k]===undefined||view[k]===null)view[k]=v;
+  if(operational&&view.role==='existing'&&session){if(!view.customerName)view.customerName=session.label;if(!view.contactEmail)view.contactEmail=session.id+'@example.test';}
+  const stages=getStages(view);
   let index=stages.findIndex(s=>s.id===current);if(index<0){index=0;current=stages[0].id;}
   const stage=stages[index];mount.replaceChildren();
   const progress=el('div',null,'progress-panel');progress.append(el('p','Step '+(index+1)+' of '+stages.length,'eyebrow'));
@@ -32,7 +37,30 @@ async function init(){
    const wrapper=el('div',null,'field');let value=view[f.id];
    if(f.id==='intent'&&value==null&&interest&&sector==='residential')value='inspection';
    if(f.id==='services'&&value==null&&interest&&Object.hasOwn(SERVICE_INTERESTS[sector],interest))value=[interest];
-   if(f.type==='multi'){
+   if(f.type==='records'){
+    const group=el('fieldset',null,'check-group');group.append(el('legend',f.label+(f.required?' *':' (optional)')));
+    const rows=el('div',null,'repeatable-records');group.append(rows);let readersList=[],serial=0;
+    const blank=()=>Object.fromEntries(f.recordFields.map(r=>[r.id,null]));
+    const readRows=()=>readersList.map(r=>r());
+    const initial=Array.isArray(value)?value.slice(0,f.maxRecords):[];while(initial.length<f.minRecords)initial.push(blank());
+    function draw(values){
+     rows.replaceChildren();readersList=[];
+     for(const [i,record] of values.entries()){
+      const row=el('fieldset',null,'record-entry');row.append(el('legend','Record '+(i+1)));const rr={},sid=serial++;
+      for(const rf of f.recordFields){
+       const l=el('label',rf.label+(rf.required?' *':' (optional)')),input=el(rf.type==='choice'?'select':'input');input.id='record-'+f.id+'-'+sid+'-'+rf.id;l.htmlFor=input.id;input.required=rf.required;
+       if(rf.type==='choice'){const empty=el('option','Select an option');empty.value='';input.append(empty);for(const o of rf.options){const opt=el('option',o.label);opt.value=o.value;input.append(opt);}}
+       else if(rf.type==='number'){input.type='number';input.min=String(rf.min);input.max=String(rf.max);input.step='1';}else{input.type='text';input.maxLength=rf.max;input.autocomplete='off';}
+       if(record?.[rf.id]!==undefined&&record[rf.id]!==null)input.value=String(record[rf.id]);
+       rr[rf.id]=()=>rf.type==='number'?(input.value===''?null:input.valueAsNumber):input.value||null;const cell=el('div',null,'field');cell.append(l,input);row.append(cell);
+      }
+      if(values.length>f.minRecords)row.append(button('Remove record '+(i+1),()=>{const next=readRows();next.splice(i,1);dirty=true;draw(next);},true));
+      readersList.push(()=>Object.fromEntries(Object.entries(rr).map(([k,r])=>[k,r()])));rows.append(row);
+     }
+     add.disabled=values.length>=f.maxRecords;
+    }
+    const add=button('Add '+f.label.toLowerCase().replace(/records$/,'record'),()=>{const next=readRows();if(next.length<f.maxRecords){next.push(blank());dirty=true;draw(next);}},true);group.append(add);draw(initial);readers[f.id]=readRows;wrapper.append(group);
+   }else if(f.type==='multi'){
     const group=el('fieldset',null,'check-group');group.append(el('legend',f.label+(f.required?' *':' (optional)')));
     const boxes=[];for(const o of f.options){const lab=el('label',null,'check-option'),inp=el('input');inp.type='checkbox';inp.name=f.id;inp.value=o.value;inp.checked=Array.isArray(value)&&value.includes(o.value);lab.append(inp,el('span',o.label));group.append(lab);boxes.push(inp);}
     readers[f.id]=()=>boxes.filter(b=>b.checked).map(b=>b.value);wrapper.append(group);
@@ -46,7 +74,7 @@ async function init(){
     if(value!==undefined&&value!==null)input.value=String(value);
     readers[f.id]=()=>f.type==='number'?(input.value===''?null:input.valueAsNumber):input.value||null;
     wrapper.append(label,input);
-    if(f.id==='assetSource'){input.addEventListener('change',()=>{dirty=true;const changed=read();render(false,changed);});}
+    if(['assetSource','assetRef','sector'].includes(f.id)){input.addEventListener('change',()=>{dirty=true;const changed=read();if(f.id==='sector')changed.assetRef=null;render(false,changed);});}
    }
    form.append(wrapper);
   }

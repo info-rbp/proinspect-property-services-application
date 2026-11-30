@@ -16,14 +16,15 @@ function draft(store,a,sector,intent,role='owner'){
  const save=(step,values)=>{app=store.save(a,app.id,step,{revision:app.revision,values},key());};
  save('identity',{role});save('intent',{intent});
  // Synthetic fixture values follow the same versioned fields and dependent options.
- for(const step of stepsFor(sector,app.answers,true).slice(2)){
-  if(step.id==='review')continue;
+ for(let index=2;index<stepsFor(sector,app.answers,true).length;index++){
+  const step=stepsFor(sector,app.answers,true)[index];if(step.id==='review')continue;
   const fields=stepsFor(sector,{...app.answers,assetSource:'new'},true).find(s=>s.id===step.id).fields;
   const values=Object.fromEntries(fields.map(f=>{
    if(f.id==='assetSource')return [f.id,'new'];
    if(f.id==='authority')return [f.id,role==='manager'?'manager':'owner'];
    if(f.id==='contactEmail')return [f.id,'sample@example.com'];
    if(f.id==='postcode')return [f.id,'6000'];
+   if(f.type==='records')return [f.id,Array.from({length:f.minRecords},(_,i)=>Object.fromEntries(f.recordFields.map(r=>[r.id,r.id==='name'?'Record '+(i+1):r.id==='postcode'?'6000':r.id==='address'?'Sample street '+(i+2):r.type==='number'?1:r.type==='choice'?r.options[0].value:r.required?'Synthetic sample':null])))];
    if(f.type==='choice')return [f.id,f.options[0].value];
    if(f.type==='multi')return [f.id,[f.options[0].value]];
    if(f.type==='number')return [f.id,Math.max(f.min,2)];
@@ -46,7 +47,7 @@ test('durable registration, ownership isolation, revision and idempotency',()=>{
   assert.throws(()=>command(store,a,first,'submit'),{code:'VALIDATION'});
   let app=draft(store,a,'residential','register');
   assert.throws(()=>store.save(a,app.id,'identity',{revision:1,values:{role:'owner'}},key()),{code:'STALE_REVISION'});
-  assert.equal(store.assets(a).length,1);assert.equal(store.assets(b)[0].id,'sample-property-02');
+  assert.equal(store.assets(a).filter(x=>x.sector==='residential').length,1);assert.equal(store.assets(b).find(x=>x.sector==='residential').id,'sample-property-02');
   app=command(store,a,app,'submit');assert.equal(app.status,'submitted');
   assert.throws(()=>command(store,a,app,'claim'),{status:403});
   app=command(store,r,app,'claim');assert.equal(app.status,'under_assessment');

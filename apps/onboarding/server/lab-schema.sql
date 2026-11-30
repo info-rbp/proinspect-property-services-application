@@ -28,3 +28,10 @@ CREATE TRIGGER IF NOT EXISTS acceptance_no_delete BEFORE DELETE ON agreement_rec
 CREATE TABLE IF NOT EXISTS review_decisions(id TEXT PRIMARY KEY, application_id TEXT NOT NULL REFERENCES applications(id), actor_id TEXT NOT NULL REFERENCES actors(id), revision INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TRIGGER IF NOT EXISTS review_no_update BEFORE UPDATE ON review_decisions BEGIN SELECT RAISE(ABORT,'Immutable review'); END;
 CREATE TRIGGER IF NOT EXISTS review_no_delete BEFORE DELETE ON review_decisions BEGIN SELECT RAISE(ABORT,'Immutable review'); END;
+
+CREATE TABLE IF NOT EXISTS submitted_assets(application_id TEXT NOT NULL REFERENCES applications(id), revision INTEGER NOT NULL, ordinal INTEGER NOT NULL, kind TEXT NOT NULL, reference TEXT, data TEXT NOT NULL CHECK(json_valid(data)), PRIMARY KEY(application_id,revision,ordinal));
+CREATE TABLE IF NOT EXISTS submitted_inventory(application_id TEXT NOT NULL REFERENCES applications(id), revision INTEGER NOT NULL, kind TEXT NOT NULL, ordinal INTEGER NOT NULL, data TEXT NOT NULL CHECK(json_valid(data)), PRIMARY KEY(application_id,revision,kind,ordinal));
+CREATE TRIGGER IF NOT EXISTS asset_snapshot_no_update BEFORE UPDATE ON submitted_assets BEGIN SELECT RAISE(ABORT,'Immutable asset snapshot'); END;
+CREATE TRIGGER IF NOT EXISTS asset_snapshot_no_delete BEFORE DELETE ON submitted_assets BEGIN SELECT RAISE(ABORT,'Immutable asset snapshot'); END;
+CREATE TRIGGER IF NOT EXISTS inventory_snapshot_no_update BEFORE UPDATE ON submitted_inventory BEGIN SELECT RAISE(ABORT,'Immutable inventory snapshot'); END;
+CREATE TRIGGER IF NOT EXISTS inventory_snapshot_no_delete BEFORE DELETE ON submitted_inventory BEGIN SELECT RAISE(ABORT,'Immutable inventory snapshot'); END;
