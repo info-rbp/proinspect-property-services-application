@@ -17,3 +17,8 @@ test('enquiries fail closed and arbitrary proxy headers are not trusted',()=>{
  assert.equal(clientAddress(trusted,{'x-proinspect-client-ip':'1.2.3.4'},'10.0.0.1'),'1.2.3.4');
  assert.equal(clientAddress(trusted,{'x-proinspect-client-ip':'1.2.3.4, 2.3.4.5'},'10.0.0.1'),null);
 });
+
+test('onboarding preview is opt-in, distinct and nonproduction only',()=>{
+ const c=readConfig({...hosted,ONBOARDING_ORIGIN:'https://onboarding-staging.example.com'});assert.equal(c.env.ONBOARDING_ORIGIN,'https://onboarding-staging.example.com');
+ assert.equal(readConfig(hosted).env.ONBOARDING_ORIGIN,'');assert.throws(()=>readConfig({...hosted,ONBOARDING_ORIGIN:hosted.APP_ORIGIN}));assert.throws(()=>readConfig({...hosted,ONBOARDING_ORIGIN:'https://proinspect.systems'}));assert.throws(()=>readConfig({...hosted,APP_ENV:'production',ONBOARDING_ORIGIN:'https://onboarding-staging.example.com'}));
+});

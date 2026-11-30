@@ -1,0 +1,17 @@
+{
+  "service": "proinspect-onboarding-staging",
+  "region": "australia-southeast1",
+  "appEnv": "staging",
+  "cpu": "1",
+  "memory": "512Mi",
+  "minInstances": 0,
+  "maxInstances": 3,
+  "concurrency": 40,
+  "timeout": "60s",
+  "ingress": "all",
+  "access": "private",
+  "transactionsEnabled": false,
+  "indexingEnabled": false,
+  "dockerfile": "apps/onboarding/Dockerfile",
+  "buildConfig": "cloudbuild.onboarding.yaml"
+}

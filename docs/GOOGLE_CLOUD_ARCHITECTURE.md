@@ -1,5 +1,7 @@
 # ProInspect — governing Google Cloud technical architecture
 
+The [unified production guide](UNIFIED_PRODUCTION.md) governs the consolidated release. This document records the original workstream.
+
 **Version:** 1.0 (29 November 2026)  
 **Status:** Proposed governing architecture for owner approval; implementation of this repository's public website is the first migration workstream. This document establishes defaults for future applications, not authority to activate services, migrate production data, change domains or create billable resources.
 

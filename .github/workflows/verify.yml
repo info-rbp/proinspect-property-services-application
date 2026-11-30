@@ -13,6 +13,17 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sprint
+          POSTGRES_PASSWORD: acceptance
+          POSTGRES_DB: workspace_tests
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      WORKSPACE_TEST_DATABASE_URL: postgresql://sprint:acceptance@127.0.0.1:5432/workspace_tests
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,12 +35,28 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Tenant Portal mobile and desktop workflow acceptance
+        run: pnpm test:tenant:browser
+      - name: Admin workspace browser acceptance
+        run: pnpm test:admin-browser
+      - name: Shared PostgreSQL migrations and cross-role workflows
+        run: |
+          psql "$WORKSPACE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/postgresql/001_onboarding.sql -f database/postgresql/002_workspaces.sql
+          pnpm test:workspaces
       - name: Node HTTP server acceptance
         env:
           MARKETING_V2_BUILT: '1'
         run: pnpm test:marketing-v2
       - name: Build exact Linux container
-        run: docker build --platform linux/amd64 -t proinspect-marketing:ci .
+        run: docker build --platform linux/amd64 --build-arg SOURCE_COMMIT="$GITHUB_SHA" -t proinspect-marketing:ci .
+      - name: Unified container browser acceptance with shared PostgreSQL
+        env:
+          WORKSPACE_EXTERNAL: '1'
+        run: |
+          docker run -d --rm --network host --name workspace-ci -e PORT=5191 -e APP_ENV=local -e APP_ORIGIN=http://127.0.0.1:5191 -e PORTAL_DATABASE_URL="$WORKSPACE_TEST_DATABASE_URL" -e OIDC_ISSUER=https://identity.example.test -e OIDC_CLIENT_ID=test -e OIDC_CLIENT_SECRET=test proinspect-marketing:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5191/api/health && break; sleep 1; done
+          pnpm test:workspaces:browser
+          docker stop workspace-ci
       - name: Container staging acceptance
         run: |
           docker run -d --rm --name marketing-ci -p 127.0.0.1:5174:8080 -e APP_ENV=local -e APP_ORIGIN=http://127.0.0.1:5174 proinspect-marketing:ci
@@ -55,7 +82,7 @@ jobs:
             test-results/
           retention-days: 14
       - if: always()
-        run: docker rm -f marketing-ci marketing-prod-ci 2>/dev/null || true
+        run: docker rm -f workspace-ci marketing-ci marketing-prod-ci 2>/dev/null || true
   infrastructure:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm build && pnpm preview",
-    "build": "node ../../scripts/deploy/optimise-rebuild-images.mjs && react-router build",
+    "build": "node ../../scripts/deploy/optimise-rebuild-images.mjs && react-router build && node ../../scripts/build-release.mjs",
     "preview": "PORT=5174 APP_ENV=local node server/index.mjs",
     "start": "node server/index.mjs"
   }

@@ -1,5 +1,7 @@
 # ProInspect public website — Google Cloud Run deployment
 
+The [unified production guide](UNIFIED_PRODUCTION.md) governs the consolidated release. This document records the original workstream.
+
 **Status:** Proposed infrastructure and repository implementation. No Google Cloud account/project has been connected or resources provisioned. This runbook is not approval to publish the V2 review pages, activate services, enable enquiries or transfer the public domain. Baseline website: 0b3bb77fff3c5148d99941d8eb57819f5720df26 (271 sitemap entries, 207 review pages, 52 redirects).
 
 ## 1. Runtime and environment contract

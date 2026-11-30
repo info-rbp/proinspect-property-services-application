@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { stat,readFile } from 'node:fs/promises';
 import { resolve,extname,sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
@@ -8,7 +8,10 @@ import { pipeline } from 'node:stream/promises';
 import { createRequestHandler } from 'react-router';
 import * as build from '../build/server/index.js';
 import { readConfig,clientAddress } from './config.mjs';
-const config=readConfig();
+import { createWorkspaceHandler, isWorkspacePath } from '../../workspaces/handler.mjs';
+const release=JSON.parse(await readFile(new URL('../build/server/release.json',import.meta.url),'utf8'));
+const config=readConfig({...process.env,BUILD_SHA:release.source||process.env.BUILD_SHA});
+const workspaces=createWorkspaceHandler(process.env,config.env.APP_ORIGIN);
 const handler=createRequestHandler(build,'production');
 const publicRequest=build.entry.module.handlePublicRequest;
 if(typeof publicRequest!=='function')throw new Error('Server build is missing portable request entry');
@@ -33,6 +36,13 @@ async function body(req){
  for await(const chunk of req.iterator({destroyOnReturn:false})){size+=chunk.length;if(size>20000){const e=new Error('Body too large');e.status=413;throw e;}chunks.push(chunk);}
  return Buffer.concat(chunks);
 }
+async function sendResponse(req,res,response){
+ const responseHeaders={};
+  for(const [key,value] of response.headers)if(key!=='set-cookie')responseHeaders[key]=value;
+  const cookies=response.headers.getSetCookie();if(cookies.length)responseHeaders['set-cookie']=cookies;
+  res.writeHead(response.status,responseHeaders);
+  if(req.method==='HEAD'||!response.body){await response.body?.cancel();res.end();}else await pipeline(Readable.fromWeb(response.body),res);
+}
 const server=createServer(async(req,res)=>{
  const controller=new AbortController();
  res.once('close',()=>{if(!res.writableEnded)controller.abort();});
@@ -40,6 +50,11 @@ const server=createServer(async(req,res)=>{
   if(!req.url||!req.url.startsWith('/')||req.url.startsWith('//')||req.url.includes('\\'))return plain(res,400,'Invalid request target');
   // Never derive the public origin from arbitrary Host or forwarded headers.
   const url=new URL(config.env.APP_ORIGIN+req.url);
+  if(isWorkspacePath(url.pathname)){
+    const headers=new Headers();for(const [name,v] of Object.entries(req.headers))if(typeof v==='string')headers.set(name,v);
+    const request=new Request(url,{method:req.method,headers,signal:controller.signal,...(!['GET','HEAD'].includes(req.method)?{body:Readable.toWeb(req),duplex:'half'}:{})});
+    return await sendResponse(req,res,await workspaces.handle(request));
+  }
   if(await staticFile(req,res,url))return;
   if(!['GET','HEAD','POST'].includes(req.method))return plain(res,405,'Method not allowed');
   if(req.method==='POST'&&!['/contact','/contact.data'].includes(url.pathname)&&!url.pathname.startsWith('/api/'))return plain(res,405,'Method not allowed');
@@ -49,13 +64,9 @@ const server=createServer(async(req,res)=>{
   // Infrastructure credentials and spoofable proxy identity are not passed to route loaders.
   for(const h of ['authorization','x-serverless-authorization','x-proinspect-client-ip','cf-connecting-ip','x-forwarded-for','x-forwarded-host','x-forwarded-proto'])headers.delete(h);
   const request=new Request(url,{method:req.method,headers,body:req.method==='POST'?await body(req):undefined,signal:controller.signal});
-  const requestEnv={...config.env,INDEXING_ENABLED:config.env.INDEXING_ENABLED==='true'&&req.headers.host===new URL(config.env.APP_ORIGIN).host?'true':'false'};
+  const requestEnv={...config.env,RELEASE:release.release,RELEASE_FINGERPRINT:release.fingerprint,SOURCE_ORIGIN:release.source?'image':'environment',INDEXING_ENABLED:config.env.INDEXING_ENABLED==='true'&&req.headers.host===new URL(config.env.APP_ORIGIN).host?'true':'false'};
   const response=await publicRequest(request,requestEnv,clientAddress(config,req.headers,req.socket.remoteAddress),handler);
-  const responseHeaders={};
-  for(const [key,value] of response.headers)if(key!=='set-cookie')responseHeaders[key]=value;
-  const cookies=response.headers.getSetCookie();if(cookies.length)responseHeaders['set-cookie']=cookies;
-  res.writeHead(response.status,responseHeaders);
-  if(req.method==='HEAD'||!response.body){await response.body?.cancel();res.end();}else await pipeline(Readable.fromWeb(response.body),res);
+  await sendResponse(req,res,response);
  }catch(error){
   console.error(JSON.stringify({severity:'ERROR',event:'marketing_request_error',error:error?.status===413?'body_limit':'request_failed'}));
   plain(res,error?.status===413?413:500,error?.status===413?'Request too large':'Request failed');
@@ -63,4 +74,4 @@ const server=createServer(async(req,res)=>{
 });
 server.requestTimeout=35000;server.headersTimeout=15000;server.keepAliveTimeout=5000;
 server.listen(config.port,'0.0.0.0',()=>console.log(JSON.stringify({severity:'INFO',event:'marketing_ready',port:config.port,environment:config.env.APP_ENV,source:config.env.BUILD_SHA})));
-for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>{server.close(()=>process.exit(0));setTimeout(()=>process.exit(1),9000).unref();});
+for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>{server.close(async()=>{await workspaces.close();process.exit(0);});setTimeout(()=>process.exit(1),9000).unref();});

@@ -15,6 +15,8 @@ export function readConfig(input=process.env){
  const local=appEnv==='local';
  const appOrigin=validateOrigin(input.APP_ORIGIN??(local?'http://127.0.0.1:'+port:undefined),{local});
  const platform=validateOrigin(input.PLATFORM_ORIGIN,{local,optional:true});
+ const onboarding=validateOrigin(input.ONBOARDING_ORIGIN,{local,optional:true});
+ if(onboarding&&(appEnv==='production'||onboarding===appOrigin||onboarding===platform||['https://proinspect.systems','https://app.proinspect.systems','https://onboarding.proinspect.systems'].includes(onboarding)))throw new Error('Onboarding preview requires a distinct nonproduction origin');
  if(platform&&platform===appOrigin)throw new Error('Operational origin must be different from website origin');
  const marketingOrigin=validateOrigin(input.MARKETING_ORIGIN??appOrigin,{local});
  if(marketingOrigin!==appOrigin)throw new Error('MARKETING_ORIGIN must match APP_ORIGIN');
@@ -26,7 +28,7 @@ export function readConfig(input=process.env){
  const mode=input.CLIENT_IP_MODE??'disabled';
  if(!['disabled','trusted-lb'].includes(mode))throw new Error('Invalid CLIENT_IP_MODE');
  if(enabled&&(!platform||!input.ENQUIRY_GATEWAY_SECRET||input.ENQUIRY_GATEWAY_SECRET.length<32||(!local&&(mode!=='trusted-lb'||!input.MARKETING_TURNSTILE_SITE_KEY))))throw new Error('Enquiry integration not safely configured');
- const env=Object.freeze({APP_ENV:appEnv,APP_ORIGIN:appOrigin,MARKETING_ORIGIN:marketingOrigin,PLATFORM_ORIGIN:platform,BUILD_SHA:build,ENQUIRY_ENABLED:enabled?'true':'false',INDEXING_ENABLED:indexing?'true':'false',
+ const env=Object.freeze({APP_ENV:appEnv,APP_ORIGIN:appOrigin,MARKETING_ORIGIN:marketingOrigin,PLATFORM_ORIGIN:platform,ONBOARDING_ORIGIN:onboarding,BUILD_SHA:build,ENQUIRY_ENABLED:enabled?'true':'false',INDEXING_ENABLED:indexing?'true':'false',
  ENQUIRY_GATEWAY_SECRET:input.ENQUIRY_GATEWAY_SECRET??'',MARKETING_TURNSTILE_SITE_KEY:enabled?(input.MARKETING_TURNSTILE_SITE_KEY??''):'',
  PCR_LAUNCH_ENABLED:'false',PCR_DISCOUNT_REDEMPTION_ENABLED:'false',PCR_SAMPLE_PUBLICATION_ENABLED:'false'});
  return {port,env,mode};

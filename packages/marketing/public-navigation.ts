@@ -90,7 +90,7 @@ export const SECONDARY_NAVIGATION: Record<string, readonly { label: string; href
     { label: 'Inspection guidance', href: '/tenants#inspection-help' },
     { label: 'Maintenance and urgent assistance', href: '/tenants#maintenance-help' },
     { label: 'Resume an application', href: '/rental-application/recover' },
-    { label: 'Access your tenant workspace', href: '/client' },
+    { label: 'Access your tenant workspace', href: '/tenant' },
   ],
   '/leasing': [
     { label: 'All advertised properties', href: '/leasing' },

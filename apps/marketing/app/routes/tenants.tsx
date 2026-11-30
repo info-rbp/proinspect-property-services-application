@@ -70,7 +70,7 @@ export default function Tenants() {
               title: 'Access your tenant workspace',
               copy: 'Sign in with the email associated with your verified invitation or property relationship.',
               icon: 'keys',
-              href: '/client',
+              href: '/tenant',
               action: 'Access your tenant workspace',
             },
           ]}
@@ -162,7 +162,7 @@ export default function Tenants() {
                 information and actions available. Signing up alone does not grant access to a home
                 or someone else’s records.
               </p>
-              <Link className="pi-inline-link" to="/client">
+              <Link className="pi-inline-link" reloadDocument to="/tenant">
                 Open your tenant workspace <span aria-hidden="true">→</span>
               </Link>
             </article>
@@ -185,14 +185,14 @@ export default function Tenants() {
               public enquiries. Use the secure channel provided by your responsible representative.
             </p>
           </div>
-          <Link className="button secondary" to="/client">
+          <Link className="button secondary" reloadDocument to="/tenant">
             Access your tenant workspace <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>
       <ServiceFeature image="subscription-care" tone="deep" eyebrow="Your tenant workspace" title="Keep your property information connected.">
         <p>Use the email associated with your verified invitation or property relationship. Your authorised workspace provides access only to records and actions appropriate to that relationship.</p>
-        <Link className="pi-inline-link" to="/client">Access your existing workspace <span aria-hidden="true">↗</span></Link>
+        <Link className="pi-inline-link" reloadDocument to="/tenant">Access your existing workspace <span aria-hidden="true">↗</span></Link>
       </ServiceFeature>
       <section className="mkt-section pi-editorial-section">
         <div className="site-container pi-faq-layout">
