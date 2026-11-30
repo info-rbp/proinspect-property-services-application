@@ -26,3 +26,12 @@ Sprint-V.3 starts at d27d08a3e8078aab131aa702fa94c8470a3c2bf0. Git ancestry and 
 | Stripe Integration and Workflow Guide | Provider references scoped by mode and account, separate obligations, payment, allocation and actual settlement | Signed invoice reader, published terms/catalogue and audited approvals |
 
 The six original Word exports include historical chat and prototypes. Their separate-host, D1 and illustrative pricing proposals are superseded by the unified PostgreSQL runtime and the Phase 1 scope. The existing production handover, portal guides, finance architecture and migration acceptance documents establish the V.2 implementation baseline. Public copy, external cutover, new booking and payment workflows belong to later work.
+
+## Handover documents
+- [Development](DEVELOPMENT.md)
+- [Data and imports](DATA_AND_IMPORTS.md)
+- [Identity](IDENTITY.md)
+- [Integrations](INTEGRATIONS.md)
+- [Configuration](CONFIGURATION.md)
+- [Unified application design](../UNIFIED_APPLICATION_DESIGN_GUIDE.md)
+- [Acceptance and handover](ACCEPTANCE.md)
