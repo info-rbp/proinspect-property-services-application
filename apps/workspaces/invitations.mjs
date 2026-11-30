@@ -12,6 +12,45 @@ export const propertyTenancies = (db, id) =>
     'SELECT id,label FROM portal.tenancies WHERE property_id=$1 AND active ORDER BY label,id',
     [id],
   );
+export async function registerProperty(db, u, data) {
+  if (
+    !u.mfa ||
+    !(await one(
+      db,
+      'SELECT account_id FROM portal.intake_staff WHERE account_id=$1 AND can_register FOR SHARE',
+      [u.id],
+    ))
+  )
+    missing();
+  const reference = field(
+    data.get('reference'),
+    'Authoritative property reference',
+    120,
+  ).toLowerCase();
+  const property = await one(
+    db,
+    `INSERT INTO portal.properties(canonical_ref,label,address,sector) VALUES($1,$2,$3,$4)
+    ON CONFLICT(canonical_ref) DO NOTHING RETURNING id`,
+    [
+      reference,
+      field(data.get('label'), 'Property name', 150),
+      field(data.get('address'), 'Address', 250),
+      choice(
+        data.get('sector'),
+        ['residential', 'commercial', 'co-living', 'co-working', 'construction'],
+        'sector',
+      ),
+    ],
+  );
+  if (!property)
+    fail(409, 'This reference already has a property record. Review its existing access.');
+  await db.query(
+    "INSERT INTO portal.property_access(account_id,property_id,role,can_manage,can_invite) VALUES($1,$2,'admin',true,true)",
+    [u.id, property.id],
+  );
+  await audit(db, u.id, 'verified_property_registered', property.id);
+  return '/admin/properties/' + property.id;
+}
 export async function manageProperty(db, u, id, action, data) {
   if (!u.mfa) missing();
   const g =
@@ -31,6 +70,26 @@ export async function manageProperty(db, u, id, action, data) {
       ],
     );
     await audit(db, u.id, 'contacts_verified: ' + ref, id);
+    return '/admin/properties/' + id;
+  }
+  if (action === 'notice' && g.can_manage) {
+    const tenancy = data.get('tenancy');
+    if (!(await propertyTenancies(db, id)).some((t) => t.id === tenancy)) missing();
+    const notice = await one(
+      db,
+      'INSERT INTO portal.notices(tenancy_id,issued_by,title,body) VALUES($1,$2,$3,$4) RETURNING id',
+      [
+        tenancy,
+        u.id,
+        field(data.get('title'), 'Title', 150),
+        field(data.get('body'), 'Notice', 2000),
+      ],
+    );
+    await db.query(
+      "INSERT INTO portal.outbox(kind,event,recipient) SELECT 'email','property_notice',account_id FROM portal.tenancy_members WHERE tenancy_id=$1 AND active",
+      [tenancy],
+    );
+    await audit(db, u.id, 'tenancy_notice_issued', notice.id);
     return '/admin/properties/' + id;
   }
   if (!g.can_invite) missing();

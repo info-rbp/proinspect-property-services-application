@@ -1,20 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { PortalError, field } from '../tenant-portal/domain.mjs';
+import { PortalError } from '../tenant-portal/domain.mjs';
 import { createQuarantineStorage } from '../tenant-portal/integrations.mjs';
 import { FLOWS, getFlow, SERVICE_INTERESTS } from '../onboarding/public/workflows.mjs';
-import {
-  connect,
-  one,
-  fail,
-  missing,
-  uuid,
-  digest,
-  same,
-  transaction,
-  once,
-  audit,
-} from './db.mjs';
+import { connect, one, fail, missing, uuid, digest, same, transaction, once } from './db.mjs';
 import {
   actorFor,
   identityProvider,
@@ -40,7 +29,6 @@ import {
   esc,
   form,
   textField,
-  status,
   rowsView,
   appsList,
   onboardingHome,
@@ -49,7 +37,8 @@ import {
 } from './views.mjs';
 import { registerPage, issuedDocument } from './registers.mjs';
 import { invoiceWebhook } from './stripe.mjs';
-import { manageProperty, invitationCode, redeem } from './invitations.mjs';
+import { manageProperty, registerProperty, invitationCode, redeem } from './invitations.mjs';
+import { proposalDetails, proposalView } from './proposals.mjs';
 import { requestView } from './request-view.mjs';
 
 const routes =
@@ -143,6 +132,10 @@ async function payload(request, upload, api) {
     fingerprint,
   };
 }
+async function applicantResponse(db, u, id) {
+  const { sector, status, revision, answers, questions } = await application(db, u, id);
+  return json({ id, sector, status, revision, answers, questions });
+}
 function appError(ctx, err, api) {
   const code = err instanceof PortalError ? err.status : 503,
     message =
@@ -176,15 +169,28 @@ function appError(ctx, err, api) {
   );
 }
 export function createWorkspaceHandler(env, origin, dependencies = {}) {
-  const settings = readIdentity(env),
-    db = dependencies.db ?? (settings ? connect(settings.database) : null);
-  const provider = dependencies.provider ?? (settings ? identityProvider(settings, origin) : null);
+  // A private dependency with incomplete settings must not take the public website offline.
+  const configured = (name, read) => {
+    try {
+      return read();
+    } catch {
+      console.error(
+        JSON.stringify({ event: 'workspace_configuration_unavailable', component: name }),
+      );
+      return null;
+    }
+  };
+  const settings = configured('identity', () => readIdentity(env));
+  const db =
+    dependencies.db ?? (settings ? configured('database', () => connect(settings.database)) : null);
+  const provider =
+    dependencies.provider ?? (settings && db ? identityProvider(settings, origin) : null);
   const storage =
     dependencies.storage ??
     (env.EVIDENCE_BUCKET && env.SCANNER_ORIGIN
-      ? createQuarantineStorage({ bucket: env.EVIDENCE_BUCKET })
+      ? configured('evidence', () => createQuarantineStorage({ bucket: env.EVIDENCE_BUCKET }))
       : null);
-  const webhook = invoiceWebhook(db, env, dependencies.stripe);
+  const webhook = configured('invoice_reader', () => invoiceWebhook(db, env, dependencies.stripe));
   async function handle(request) {
     const url = new URL(request.url),
       path = url.pathname.replace(/\/$/, '') || '/',
@@ -197,6 +203,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
       path,
       user: null,
     };
+    let tenantValues;
     try {
       if (url.origin !== origin) fail(400, 'Invalid application origin.');
       if (path === '/api/stripe/webhook') {
@@ -230,7 +237,8 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
         });
       }
       if (root === 'auth') {
-        if (!read || parts.length !== 2 || !['start', 'callback'].includes(module)) missing();
+        if (request.method !== 'GET') fail(405, 'Use GET for sign-in.');
+        if (parts.length !== 2 || !['start', 'callback'].includes(module)) missing();
         if (!provider) fail(503, 'Account sign-in is awaiting configuration.');
         if (module === 'start') {
           const login = await provider.start(db, url.searchParams.get('returnTo'));
@@ -289,7 +297,11 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
               '<p>' +
                 esc(FLOWS[module].description) +
                 '</p>' +
-                link('/signin?returnTo=' + encodeURIComponent(path), 'Sign in to start', true),
+                link(
+                  '/signin?returnTo=' + encodeURIComponent(destination(path + url.search)),
+                  'Sign in to start',
+                  true,
+                ),
             ),
           ),
         );
@@ -309,7 +321,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
           if (parts.length === 3 && id === 'session')
             return json({ actor: { id: u.id, label: u.label, email: u.verified_email } });
           if (parts.length === 4 && id === 'applications' && uuid(action))
-            return json(await application(db, u, action));
+            return await applicantResponse(db, u, action);
           missing();
         }
         if (root === 'account' && parts.length === 1)
@@ -370,12 +382,15 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
             );
           }
           if (action) missing();
+          const proposal = await proposalDetails(db, a, staff);
           return html(
             applicationView(
               ctx,
               a,
               staff ? await propertiesFor(db, u, 'admin') : [],
               await assetsFor(db, u),
+              proposalView(ctx, a, base + '/applications/' + id, proposal),
+              ['draft', 'issued', 'accepted'].includes(proposal.proposal?.status),
             ),
           );
         }
@@ -444,6 +459,10 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
       const { data, key, fingerprint } = await payload(request, upload, api);
       if (!same(api ? request.headers.get('X-CSRF-Token') : data.get('csrf'), u.csrf))
         fail(403, 'Reload the form before submitting.');
+      if (root === 'tenant' && module === 'requests' && !id)
+        tenantValues = Object.fromEntries(
+          [...data.entries()].filter(([key, val]) => key !== 'csrf' && typeof val === 'string'),
+        );
       if (root === 'signout' && parts.length === 1) {
         await db.query('DELETE FROM portal.sessions WHERE token_hash=$1', [
           digest(cookieValue(request, origin, 'workspace')),
@@ -507,6 +526,8 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
             else await changeRequest(tx, u, root, id, action, data);
             return base + '/requests/' + id;
           }
+          if (root === 'admin' && module === 'properties' && parts.length === 2)
+            return registerProperty(tx, u, data);
           if (root === 'admin' && module === 'properties' && uuid(id) && parts.length === 4)
             return manageProperty(tx, u, id, action, data);
           missing();
@@ -525,8 +546,12 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
             ) + link('/admin/properties/' + id, 'Return to property'),
           ),
         );
-      return api ? json(result) : redirect(result);
+      return api ? await applicantResponse(db, u, result.applicationId) : redirect(result);
     } catch (err) {
+      if (tenantValues && err instanceof PortalError && err.status === 400) {
+        const homes = await propertiesFor(db, ctx.user, 'tenant');
+        return html(tenantPage(ctx, homes, true, url, err.message, tenantValues), 400);
+      }
       return appError(ctx, err, api);
     }
   }

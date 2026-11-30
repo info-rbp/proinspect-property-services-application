@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { connect, rows, one, transaction } from './db.mjs';
+import { connect, one, transaction } from './db.mjs';
 import { createJobProcessor } from '../tenant-portal/integrations.mjs';
 
 // The runner and the web process use the same schema and the same container image.

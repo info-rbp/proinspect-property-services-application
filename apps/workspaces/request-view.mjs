@@ -105,13 +105,26 @@ export function requestView(ctx, r, data, evidenceEnabled) {
           : ''),
     );
   }
-  if (r.urgent_ack) body += panel('Urgent response', esc(r.urgent_ack));
+  if (r.urgent_ack)
+    body += panel(
+      'Urgent response',
+      staff || role === r.source ? esc(r.urgent_ack) : 'Acknowledged by ProInspect.',
+    );
+  if (r.resolution_feedback === 'Confirm' && r.status === 'Resolved')
+    body += panel(
+      'Resolution confirmed',
+      '<p>The response is with the support team for closure.</p>',
+    );
   if (role === r.source && writable && r.status === 'Resolved')
     body += panel(
       'Resolution',
       f(
         'resolution',
-        select('decision', 'Your response', ['Confirm', 'Reopen']) +
+        select(
+          'decision',
+          'Your response',
+          r.resolution_feedback === 'Confirm' ? ['Reopen'] : ['Confirm', 'Reopen'],
+        ) +
           textField('details', 'Reason for reopening', {
             type: 'textarea',
             required: false,
@@ -193,7 +206,9 @@ export function requestView(ctx, r, data, evidenceEnabled) {
       esc(v.instructions) +
       '</p>' +
       status(v.active ? 'Confirmed' : 'Cancelled') +
-      (v.response ? '<p>' + esc(v.response) + ' · ' + esc(v.response_note) + '</p>' : '') +
+      (v.response && (staff || role === r.source)
+        ? '<p>' + esc(v.response) + ' · ' + esc(v.response_note) + '</p>'
+        : '') +
       (v.active && new Date(v.ends) > new Date() && role === r.source && writable
         ? f(
             'availability',

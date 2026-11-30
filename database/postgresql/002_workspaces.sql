@@ -17,7 +17,7 @@ CREATE TABLE portal.sessions (
 CREATE INDEX ON portal.sessions(expires);
 CREATE INDEX ON portal.logins(expires);
 CREATE TABLE portal.properties (
- id uuid PRIMARY KEY DEFAULT gen_random_uuid(), label text NOT NULL, address text NOT NULL,
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), canonical_ref text UNIQUE, label text NOT NULL, address text NOT NULL,
  sector text NOT NULL CHECK(sector IN ('residential','commercial','co-living','co-working','construction')),
  manager text, contact_channel text, after_hours text, verified_at timestamptz
 );
@@ -30,7 +30,7 @@ CREATE TABLE portal.property_access (
  PRIMARY KEY(account_id,property_id,role)
 );
 CREATE TABLE portal.intake_staff (
- account_id uuid PRIMARY KEY REFERENCES portal.accounts, can_assess boolean NOT NULL DEFAULT false, can_approve boolean NOT NULL DEFAULT false
+ account_id uuid PRIMARY KEY REFERENCES portal.accounts, can_assess boolean NOT NULL DEFAULT false, can_approve boolean NOT NULL DEFAULT false, can_register boolean NOT NULL DEFAULT false
 );
 CREATE TABLE portal.tenancies (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), property_id uuid NOT NULL REFERENCES portal.properties,
@@ -40,6 +40,10 @@ CREATE TABLE portal.tenancies (
 CREATE TABLE portal.tenancy_members (
  tenancy_id uuid REFERENCES portal.tenancies, account_id uuid REFERENCES portal.accounts,
  active boolean NOT NULL DEFAULT true, PRIMARY KEY(tenancy_id,account_id)
+);
+CREATE TABLE portal.notices (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenancy_id uuid NOT NULL REFERENCES portal.tenancies, issued_by uuid NOT NULL REFERENCES portal.accounts,
+ title text NOT NULL, body text NOT NULL, issued_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE portal.invitations (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), token_hash text NOT NULL UNIQUE, email text NOT NULL, property_id uuid NOT NULL REFERENCES portal.properties,
@@ -96,6 +100,17 @@ CREATE TABLE portal.invoices (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), property_id uuid NOT NULL REFERENCES portal.properties, recipient uuid NOT NULL REFERENCES portal.accounts,
  reference text NOT NULL, amount_cents bigint NOT NULL CHECK(amount_cents BETWEEN 0 AND 100000000),
  state text NOT NULL CHECK(state IN ('Issued','Processing','Paid','Overdue','Void','Refunded','Uncollectible')), issued_at timestamptz NOT NULL, UNIQUE(recipient,reference)
+);
+-- Published terms and catalogue entries are inserted by the commercial data owner.
+CREATE TABLE portal.agreement_versions (
+ version text PRIMARY KEY, title text NOT NULL, terms text NOT NULL CHECK(length(terms)>0)
+);
+CREATE TRIGGER agreement_version_immutable BEFORE UPDATE OR DELETE ON portal.agreement_versions FOR EACH ROW EXECUTE FUNCTION onboarding.immutable_row();
+CREATE TABLE portal.quote_catalogue (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), version text NOT NULL, sector text NOT NULL CHECK(sector IN ('residential','commercial','co-living','co-working','construction','subscriptions')),
+ service_code text NOT NULL, title text NOT NULL, unit_ex_gst_cents integer NOT NULL CHECK(unit_ex_gst_cents BETWEEN 0 AND 100000000),
+ unit_gst_cents integer NOT NULL CHECK(unit_gst_cents BETWEEN 0 AND 100000000), terms_version text NOT NULL REFERENCES portal.agreement_versions,
+ active boolean NOT NULL DEFAULT false, UNIQUE(version,sector,service_code)
 );
 CREATE TABLE portal.stripe_invoice_bindings (
  mode text CHECK(mode IN ('test','live')), account_ref text, invoice_ref text, customer_ref text NOT NULL,

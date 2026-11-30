@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { esc, newPage, helpPage } from '../tenant-portal/ui.mjs';
-import { statuses, priorities, teams, transitions } from '../tenant-portal/domain.mjs';
+import { statuses } from '../tenant-portal/domain.mjs';
 import { SERVICE_INTERESTS, FLOWS, summaryFor } from '../onboarding/public/workflows.mjs';
 
 export { esc };
@@ -306,7 +306,7 @@ export const visitsList = (role, items) =>
       '<small>' +
       esc(v.property + ' · ' + date(v.starts) + ' Perth') +
       '</small></div>' +
-      status(v.response ?? 'Confirmed'),
+      status((role === 'admin' || role === v.source ? v.response : null) ?? 'Confirmed'),
   );
 export const docsList = (role, items) =>
   rowsView(
@@ -397,7 +397,7 @@ export function onboardingHome(ctx, interest = '') {
     ),
   );
 }
-export function applicationView(ctx, a, homes, assets) {
+export function applicationView(ctx, a, homes, assets, proposalPanel, hasOpenProposal) {
   const staff = ctx.role === 'admin',
     base = '/' + ctx.role + '/applications/' + a.id,
     f = (action, fields, label) =>
@@ -471,6 +471,7 @@ export function applicationView(ctx, a, homes, assets) {
       );
     }
     if (
+      !hasOpenProposal &&
       g.can_approve &&
       a.assignee_subject !== ctx.user.id &&
       a.status === 'under_assessment' &&
@@ -486,15 +487,22 @@ export function applicationView(ctx, a, homes, assets) {
           : f(
               'complete',
               free
-                ? select('property', 'Independently verified property', [
-                    ['', 'Choose the matching property'],
-                    ...props.map((p) => [p.id, p.label + ' · ' + p.address]),
-                  ])
+                ? [
+                    a.answers.assetName || 'Primary property',
+                    ...(a.answers.portfolioRecords ?? []).map((p) => p.name),
+                  ]
+                    .map((name) =>
+                      select('property', 'Verified match for ' + name, [
+                        ['', 'Choose the matching property'],
+                        ...props.map((p) => [p.id, p.label + ' · ' + p.address]),
+                      ]),
+                    )
+                    .join('')
                 : '',
               free ? 'Activate property access' : 'Complete discovery',
             ),
       );
     }
   }
-  return shell(ctx, FLOWS[a.sector].title + ' application', body);
+  return shell(ctx, FLOWS[a.sector].title + ' application', body + proposalPanel);
 }

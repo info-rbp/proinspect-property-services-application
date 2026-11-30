@@ -92,7 +92,7 @@ export function createJobProcessor({coreOrigin,scannerOrigin,emailOrigin,tenantO
    if(job.recipientVerified!==true||typeof job.to!=="string"||job.to.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(job.to)||!safeEvents.has(job.event)||job.ticketId&&!id(job.ticketId))throw Error("Invalid approved delivery destination");
    // Generic content, never a ticket subject, note, property address, file or sensitive information.
    const workspace=["tenant","admin","client"].includes(job.workspace)?"/"+job.workspace:"";
-   const target=job.event==="onboarding_update"?tenant+"/account":job.ticketId?tenant+workspace+"/requests/"+encodeURIComponent(job.ticketId):tenant+workspace;
+   const target=job.event==="onboarding_update"?tenant+"/account":jobRepository&&job.event==="property_notice"?tenant+"/tenant/tenancies":job.ticketId?tenant+workspace+"/requests/"+encodeURIComponent(job.ticketId):tenant+workspace;
    const j=await mail("/v1/send",{to:job.to,subject:"ProInspect — a portal update is available",text:"There is an update in your authorised ProInspect workspace. Sign in securely to view it: "+target},key);
    if(j.accepted!==true||!id(j.messageId))throw Error("Provider did not acknowledge delivery");
    return {kind:"email",providerMessageId:j.messageId};

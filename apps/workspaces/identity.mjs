@@ -1,3 +1,4 @@
+import { SERVICE_INTERESTS } from '../onboarding/public/workflows.mjs';
 import * as oidc from 'openid-client';
 import { digest, secret, fail, one, transaction } from './db.mjs';
 
@@ -50,13 +51,19 @@ export function cookie(origin, key, value, age) {
   );
 }
 export function destination(input) {
-  if (
-    typeof input !== 'string' ||
-    input.length > 512 ||
-    !/^\/(?:account|client|tenant|admin|onboarding)(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(input)
-  )
+  if (typeof input !== 'string' || input.length > 512) return '/account';
+  const [path, query] = input.split('?');
+  if (!/^\/(?:account|client|tenant|admin|onboarding)(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(path))
     return '/account';
-  return input;
+  const sector = path.match(/^\/onboarding\/([a-z-]+)$/)?.[1],
+    interest = new URLSearchParams(query).get('service');
+  if (
+    sector &&
+    Object.hasOwn(SERVICE_INTERESTS, sector) &&
+    Object.hasOwn(SERVICE_INTERESTS[sector], interest)
+  )
+    return path + '?service=' + encodeURIComponent(interest);
+  return path;
 }
 export async function actorFor(db, request, origin) {
   const token = cookieValue(request, origin, 'workspace');

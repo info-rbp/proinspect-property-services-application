@@ -5,7 +5,7 @@ export async function rolesFor(db, actor) {
     db,
     `SELECT DISTINCT role FROM portal.property_access WHERE account_id=$1 AND (role<>'admin' OR $2)
     UNION SELECT 'tenant' FROM portal.tenancy_members WHERE account_id=$1 AND active
-    UNION SELECT 'admin' FROM portal.intake_staff WHERE account_id=$1 AND $2 AND (can_assess OR can_approve)`,
+    UNION SELECT 'admin' FROM portal.intake_staff WHERE account_id=$1 AND $2 AND (can_assess OR can_approve OR can_register)`,
     [actor.id, actor.mfa],
   );
   return roles.map((r) => r.role);
@@ -31,7 +31,16 @@ export async function tickets(
   db,
   actor,
   role,
-  { id = null, property = null, lock = false, search = '', status = '', kind = '' } = {},
+  {
+    id = null,
+    property = null,
+    lock = false,
+    search = '',
+    status = '',
+    kind = '',
+    limit = null,
+    offset = 0,
+  } = {},
 ) {
   if (!['client', 'tenant', 'admin'].includes(role) || (role === 'admin' && !actor.mfa)) return [];
   return rows(
@@ -49,8 +58,8 @@ export async function tickets(
     AND ($5='' OR position(lower($5) in lower(r.subject||' '||p.label||' PI-'||r.number))>0)
     AND ($6='' OR r.status=$6) AND ($7='' OR r.kind=$7)
     ORDER BY (r.priority='Urgent' AND r.status NOT IN ('Resolved','Closed')) DESC,r.updated DESC,r.id
-    ${lock ? 'FOR UPDATE OF r' : ''}`,
-    [actor.id, role, id, property, search, status, kind],
+    LIMIT $8 OFFSET $9 ${lock ? 'FOR UPDATE OF r' : ''}`,
+    [actor.id, role, id, property, search, status, kind, limit, offset],
   );
 }
 export async function ticket(db, user, role, id, lock = false) {
@@ -73,8 +82,10 @@ export async function approvals(db, user, role, requestId = null) {
 export async function intakeRole(db, user) {
   if (!user.mfa) return {};
   return (
-    (await one(db, 'SELECT can_assess,can_approve FROM portal.intake_staff WHERE account_id=$1', [
-      user.id,
-    ])) ?? {}
+    (await one(
+      db,
+      'SELECT can_assess,can_approve,can_register FROM portal.intake_staff WHERE account_id=$1',
+      [user.id],
+    )) ?? {}
   );
 }

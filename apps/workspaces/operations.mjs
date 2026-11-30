@@ -3,7 +3,6 @@ import {
   field,
   choice,
   requestInput,
-  statuses,
   teams,
   priorities,
   transitions,
@@ -178,12 +177,10 @@ export async function changeRequest(db, user, role, id, action, form) {
       const status = choice(form.get('status'), [r.status, ...transitions[r.status]], 'status');
       const team = choice(form.get('team'), teams, 'team'),
         priority = choice(form.get('priority'), priorities, 'priority');
-      await db.query('UPDATE portal.requests SET status=$2,team=$3,priority=$4 WHERE id=$1', [
-        id,
-        status,
-        team,
-        priority,
-      ]);
+      await db.query(
+        'UPDATE portal.requests SET resolution_feedback=CASE WHEN status<>$2 THEN NULL ELSE resolution_feedback END,status=$2,team=$3,priority=$4 WHERE id=$1',
+        [id, status, team, priority],
+      );
       if (status !== r.status) await notify(db, id, 'status_changed', r.owner_id);
       break;
     }
@@ -205,10 +202,11 @@ export async function changeRequest(db, user, role, id, action, form) {
     case 'resolution': {
       if (role !== r.source || r.status !== 'Resolved') missing();
       const decision = choice(form.get('decision'), ['Confirm', 'Reopen'], 'response');
+      if (decision === 'Confirm' && r.resolution_feedback === 'Confirm') return id;
       await db.query('UPDATE portal.requests SET resolution_feedback=$2,status=$3 WHERE id=$1', [
         id,
         decision,
-        decision === 'Reopen' ? 'In progress' : 'Closed',
+        decision === 'Reopen' ? 'In progress' : 'Resolved',
       ]);
       if (decision === 'Reopen') await addMessage(db, id, user.id, role, note('details', 1000));
       await notifyStaff(db, r, decision === 'Reopen' ? 'request_reopened' : 'resolution_confirmed');

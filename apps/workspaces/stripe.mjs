@@ -23,6 +23,7 @@ export function invoiceWebhook(db, env, client) {
   if (
     !db ||
     !['test', 'live'].includes(mode) ||
+    (env.APP_ENV && (env.APP_ENV === 'production') !== (mode === 'live')) ||
     !key?.startsWith('rk_' + mode + '_') ||
     !secret?.startsWith('whsec_') ||
     !/^acct_[a-zA-Z0-9]+$/.test(account)

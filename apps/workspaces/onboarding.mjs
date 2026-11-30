@@ -1,6 +1,6 @@
+import { changeProposal, proposalActions } from './proposals.mjs';
 import { randomUUID } from 'node:crypto';
 import {
-  FLOWS,
   VERSION,
   getFlow,
   validateStep,
@@ -67,13 +67,24 @@ async function event(db, u, a, type, to = a.status) {
     'INSERT INTO onboarding.events(id,application_id,actor_subject,revision,event_type,from_status,to_status,correlation_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
     [id, a.id, u.id, v.revision, type, a.status, to, randomUUID()],
   );
-  if (['submitted', 'respond', 'review'].includes(type)) {
+  if (
+    [
+      'submitted',
+      'respond',
+      'review',
+      'draft-proposal',
+      'accept-proposal',
+      'decline-proposal',
+    ].includes(type)
+  ) {
     await db.query(
       `INSERT INTO portal.outbox(kind,event,recipient) SELECT 'email','onboarding_update',s.account_id FROM portal.intake_staff s
       WHERE (s.can_assess OR s.can_approve) AND s.account_id<>$1`,
       [u.id],
     );
-  } else if (['question', 'complete', 'decline'].includes(type)) {
+  } else if (
+    ['question', 'complete', 'decline', 'issue-proposal', 'recall-proposal'].includes(type)
+  ) {
     await db.query(
       "INSERT INTO portal.outbox(kind,event,recipient) VALUES('email','onboarding_update',$1)",
       [a.applicant_subject],
@@ -127,7 +138,7 @@ export async function saveApplication(db, u, id, step, body) {
     );
     await event(db, u, a, 'draft_saved');
   }
-  return application(db, u, id);
+  return { applicationId: id };
 }
 export async function assess(db, u, id, action, f, staff) {
   const a = await application(db, u, id, { staff, lock: true }),
@@ -135,6 +146,11 @@ export async function assess(db, u, id, action, f, staff) {
   if (String(a.revision) !== f.get('revision'))
     fail(409, 'Reload the application to view the latest revision.');
   if (staff && a.applicant_subject === u.id) missing();
+  if (proposalActions.includes(action)) {
+    const next = await changeProposal(db, u, a, action, f, staff, g);
+    await event(db, u, a, action, next);
+    return id;
+  }
   if (staff && action !== 'complete' && !g.can_assess) missing();
   let next;
   if (
@@ -211,27 +227,37 @@ export async function assess(db, u, id, action, f, staff) {
       ))
     )
       missing();
+    if (
+      await one(
+        db,
+        "SELECT id FROM onboarding.proposals WHERE application_id=$1 AND status IN ('draft','issued','accepted')",
+        [id],
+      )
+    )
+      fail(409, 'Complete the current service proposal first.');
     const registration = engagementKind(a.sector, a.answers) === 'registration';
     if (registration) {
       // An address claim never links an existing property. An approver must already manage the identified property.
-      const pid = f.get('property');
+      const selections = f.getAll('property');
       if (
-        !uuid(pid) ||
-        (String(a.answers.assetSource) === 'existing' && pid !== a.answers.assetRef)
+        selections.length !== (a.answers.propertyCount ?? 1) ||
+        new Set(selections).size !== selections.length ||
+        selections.some((id) => !uuid(id)) ||
+        (a.answers.assetSource === 'existing' && selections[0] !== a.answers.assetRef)
       )
-        fail(400, 'Select the independently verified property.');
-      const property =
-        (await propertiesFor(db, u, 'admin')).find(
-          (p) => p.id === pid && p.can_manage && p.sector === a.sector,
-        ) ?? missing();
-      await db.query(
-        "INSERT INTO portal.property_access(account_id,property_id,role,can_manage) VALUES($1,$2,'client',true) ON CONFLICT DO NOTHING",
-        [a.applicant_subject, property.id],
-      );
-      await db.query(
-        "INSERT INTO onboarding.application_links(id,application_id,domain,authoritative_ref) VALUES($1,$2,'property',$3)",
-        [randomUUID(), id, property.id],
-      );
+        fail(400, 'Match each submitted property to a different verified property record.');
+      const allowed = await propertiesFor(db, u, 'admin');
+      for (const pid of selections) {
+        if (!allowed.some((p) => p.id === pid && p.can_manage && p.sector === a.sector)) missing();
+        await db.query(
+          "INSERT INTO portal.property_access(account_id,property_id,role,can_manage) VALUES($1,$2,'client',true) ON CONFLICT DO NOTHING",
+          [a.applicant_subject, pid],
+        );
+        await db.query(
+          "INSERT INTO onboarding.application_links(id,application_id,domain,authoritative_ref) VALUES($1,$2,'property',$3)",
+          [randomUUID(), id, pid],
+        );
+      }
     }
     await db.query(
       "INSERT INTO onboarding.reviews(id,application_id,revision,reviewer_subject,independent_approver_subject,decision) VALUES($1,$2,$3,$4,$5,'approve')",

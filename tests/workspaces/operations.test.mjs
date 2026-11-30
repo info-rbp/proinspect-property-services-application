@@ -36,7 +36,7 @@ async function setup(t, options = {}) {
     assert.equal(r.status, 303, await r.clone().text());
     return r.headers.get('location');
   }
-  return { ...f, request, post };
+  return { ...f, request, post, handle: app.handle };
 }
 test('one case travels from tenant to scoped staff to a delegated client, with isolated conversations and a single decision', async (t) => {
   const f = await setup(t),
@@ -310,4 +310,154 @@ test('signed Stripe invoice events refresh only a bound invoice and deduplicate 
   const html = await (await f.request('/client/approvals', f.client)).text();
   assert.match(html, /121\.01/);
   assert.match(html, /Paid/);
+});
+test('onboarding quotes use a published catalogue and immutable terms, with independent issue and no assumed payment', async (t) => {
+  const f = await setup(t),
+    u = f.outsider,
+    id = randomUUID(),
+    terms = 'v-' + id;
+  await f.db.query(
+    "INSERT INTO portal.agreement_versions VALUES($1,'Service terms','Synthetic test terms')",
+    [terms],
+  );
+  const item = await one(
+    f.db,
+    `INSERT INTO portal.quote_catalogue(version,sector,service_code,title,unit_ex_gst_cents,unit_gst_cents,terms_version,active)
+    VALUES($1,'residential','routine-inspection','Test inspection',12300,1230,$1,true) RETURNING id`,
+    [terms],
+  );
+  await f.db.query(
+    `INSERT INTO onboarding.applications(id,applicant_subject,sector,workflow_id,workflow_version,status,assignee_subject,authority_verified,evidence_verified)
+    VALUES($1,$2,'residential','residential','2.0.0','under_assessment',$3,true,true)`,
+    [id, u.id, f.reviewer.id],
+  );
+  const staff = '/admin/applications/' + id,
+    customer = '/onboarding/applications/' + id;
+  const rev = async () =>
+    String(
+      (await one(f.db, 'SELECT revision FROM onboarding.applications WHERE id=$1', [id])).revision,
+    );
+  await f.post(staff + '/draft-proposal', f.reviewer, {
+    revision: await rev(),
+    item: item.id,
+    quantity: '2',
+    scope: 'Two synthetic inspections',
+  });
+  const p = await one(f.db, 'SELECT * FROM onboarding.proposals WHERE application_id=$1', [id]);
+  const fields = { proposal: p.id, hash: p.content_hash, revision: await rev() };
+  assert.doesNotMatch(await (await f.request(customer, u)).text(), /Two synthetic inspections/);
+  assert.equal((await f.request(staff + '/issue-proposal', f.reviewer, fields)).status, 404);
+  await f.post(staff + '/issue-proposal', f.staff, fields);
+  const html = await (await f.request(customer, u)).text();
+  assert.match(html, /270\.60/);
+  assert.match(html, /Synthetic test terms/);
+  const acceptance = { ...fields, revision: await rev(), accept: 'yes', nonce: randomUUID() };
+  await Promise.all([
+    f.post(customer + '/accept-proposal', u, acceptance),
+    f.post(customer + '/accept-proposal', u, acceptance),
+  ]);
+  const payment = await one(
+    f.db,
+    'SELECT * FROM onboarding.payment_requirements WHERE application_id=$1',
+    [id],
+  );
+  assert.equal(payment.status, 'pending');
+  assert.equal(Number(payment.amount_cents), 27060);
+  assert.equal(payment.authoritative_payment_ref, null);
+  assert.equal(
+    (
+      await one(
+        f.db,
+        'SELECT COUNT(*)::int AS n FROM onboarding.agreement_receipts WHERE application_id=$1',
+        [id],
+      )
+    ).n,
+    1,
+  );
+});
+test('a verified source property is unique and notices are delivered only to the assigned tenancy', async (t) => {
+  const f = await setup(t),
+    data = {
+      reference: randomUUID(),
+      label: 'New asset',
+      address: '12 Example Street',
+      sector: 'residential',
+    };
+  assert.equal((await f.request('/admin/properties', f.staff, data)).status, 404);
+  await f.db.query('UPDATE portal.intake_staff SET can_register=true WHERE account_id=$1', [
+    f.staff.id,
+  ]);
+  const location = await f.post('/admin/properties', f.staff, data);
+  assert.equal((await f.request(location, f.staff)).status, 200);
+  assert.equal((await f.request('/admin/properties', f.staff, data)).status, 409);
+  await f.post('/admin/properties/' + f.property + '/notice', f.staff, {
+    tenancy: f.tenancy,
+    title: 'Building access',
+    body: 'Testing garage access on Tuesday',
+  });
+  assert.match(
+    await (await f.request('/tenant/tenancies', f.tenant)).text(),
+    /Testing garage access/,
+  );
+  assert.doesNotMatch(
+    await (await f.request('/client/tenancies', f.client)).text(),
+    /Testing garage access/,
+  );
+});
+test('evidence remains private until a leased job records the matching clean scan', async (t) => {
+  const bytes = Buffer.from('%PDF-1.4 synthetic file');
+  const { createHash } = await import('node:crypto');
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  const storage = {
+    put: async ({ ticketId, attachmentId, mime }) => ({
+      bucket: 'example-evidence',
+      object: 'tenant-evidence/' + ticketId + '/' + attachmentId,
+      generation: '3',
+      size: bytes.length,
+      sha256: hash,
+      mime,
+    }),
+    read: async () => bytes,
+  };
+  const f = await setup(t, { storage });
+  const casePath = await f.post('/client/requests', f.client, {
+      property: f.property,
+      subject: 'Evidence test',
+      description: 'Test evidence',
+    }),
+    id = casePath.split('/').pop();
+  const form = new FormData();
+  form.set('csrf', f.client.csrf);
+  form.set('nonce', randomUUID());
+  form.set('file', new File([bytes], 'finding.pdf', { type: 'application/pdf' }));
+  const upload = await f.handle(
+    new Request(origin + casePath + '/attachments', {
+      method: 'POST',
+      headers: { Cookie: 'pi_workspace=' + f.client.token, Origin: origin },
+      body: form,
+    }),
+  );
+  assert.equal(upload.status, 303, await upload.clone().text());
+  const a = await one(f.db, 'SELECT id FROM portal.attachments WHERE request_id=$1', [id]),
+    download = casePath + '/files/' + a.id;
+  assert.equal((await f.request(download, f.client)).status, 404);
+  const store = jobRepository(f.db, ['scan']),
+    {
+      jobs: [job],
+    } = await store('/lease', {});
+  assert.equal(job.attachmentId, a.id);
+  const result = {
+    kind: 'scan',
+    attachmentId: a.id,
+    generation: '3',
+    sha256: hash,
+    verdict: 'clean',
+    scanId: 'test',
+  };
+  await assert.rejects(
+    store('/complete', { id: job.id, lease: job.lease, result: { ...result, generation: '2' } }),
+  );
+  await store('/complete', { id: job.id, lease: job.lease, result });
+  assert.equal(await (await f.request(download, f.client)).text(), bytes.toString());
+  assert.equal((await f.request(download, f.outsider)).status, 404);
 });

@@ -30,7 +30,7 @@ async function records(db, user, role, type, property = null) {
   if (type === 'visits')
     return rows(
       db,
-      `SELECT a.*,p.label AS property FROM portal.appointments a JOIN portal.requests r ON r.id=a.request_id JOIN portal.properties p ON p.id=r.property_id
+      `SELECT a.*,p.label AS property,r.source FROM portal.appointments a JOIN portal.requests r ON r.id=a.request_id JOIN portal.properties p ON p.id=r.property_id
     WHERE a.request_id=ANY($1::uuid[]) AND a.active AND a.ends>now() ORDER BY a.starts`,
       [ids],
     );
@@ -71,7 +71,33 @@ export async function registerPage(db, ctx, url, module, id) {
   if (role === 'client' && module === 'new') return clientForm(ctx, homes, false, url);
   if (role === 'client' && module === 'new-service') return clientForm(ctx, homes, true, url);
   if (module === 'properties' && role !== 'tenant') {
-    if (!id) return shell(ctx, 'Properties', panel('Property register', propertyList(role, homes)));
+    if (!id) {
+      const create =
+        role === 'admin' && ctx.intake?.can_register
+          ? '<details class="panel"><summary>Register a verified property</summary>' +
+            form(
+              user,
+              base + '/properties',
+              textField('reference', 'Authoritative property reference') +
+                textField('label', 'Property name') +
+                textField('address', 'Property address', { max: 250 }) +
+                select('sector', 'Property sector', [
+                  'residential',
+                  'commercial',
+                  'co-living',
+                  'co-working',
+                  'construction',
+                ]),
+              'Register property',
+            ) +
+            '</details>'
+          : '';
+      return shell(
+        ctx,
+        'Properties',
+        create + panel('Property register', propertyList(role, homes)),
+      );
+    }
     const h = homes.find((x) => x.id === id) ?? missing(),
       [list, visits, docs, finance] = await Promise.all([
         tickets(db, user, role, { property: id }),
@@ -79,6 +105,26 @@ export async function registerPage(db, ctx, url, module, id) {
         records(db, user, role, 'docs', id),
         invoices(db, user, role, id),
       ]);
+    const tenancies =
+      role === 'admin' && (h.can_invite || h.can_manage) ? await propertyTenancies(db, id) : [];
+    const notice =
+      role === 'admin' && h.can_manage && tenancies.length
+        ? panel(
+            'Property notice',
+            form(
+              user,
+              base + '/properties/' + id + '/notice',
+              select(
+                'tenancy',
+                'Tenancy',
+                tenancies.map((t) => [t.id, t.label]),
+              ) +
+                textField('title', 'Notice title') +
+                textField('body', 'Notice for these residents', { type: 'textarea', max: 2000 }),
+              'Issue property update',
+            ),
+          )
+        : '';
     return shell(
       ctx,
       h.label,
@@ -88,6 +134,7 @@ export async function registerPage(db, ctx, url, module, id) {
         (role === 'client' && h.can_manage
           ? href('/new-service?property=' + id, 'Request a service')
           : '') +
+        notice +
         panel('Requests and services', ticketList(role, list)) +
         panel('Appointments', visitsList(role, visits)) +
         panel('Issued documents', docsList(role, docs)) +
@@ -107,7 +154,7 @@ export async function registerPage(db, ctx, url, module, id) {
                     textField('email', 'Recipient email', { type: 'email', max: 254 }) +
                     select('tenancy', 'Tenancy for a tenant invitation', [
                       ['none', 'Client invitation'],
-                      ...(await propertyTenancies(db, id)).map((t) => [t.id, t.label]),
+                      ...tenancies.map((t) => [t.id, t.label]),
                     ]),
                   'Create invitation',
                 ),
@@ -143,6 +190,28 @@ export async function registerPage(db, ctx, url, module, id) {
       ctx,
       role === 'tenant' ? 'My Tenancy' : 'Tenancies',
       panel('Tenancy records', tenancyList(ts)) +
+        (role === 'tenant'
+          ? panel(
+              'Property notices',
+              rowsView(
+                await rows(
+                  db,
+                  `SELECT n.title,n.body,p.label FROM portal.notices n JOIN portal.tenancy_members m ON m.tenancy_id=n.tenancy_id AND m.account_id=$1 AND m.active
+        JOIN portal.tenancies t ON t.id=n.tenancy_id JOIN portal.properties p ON p.id=t.property_id ORDER BY n.issued_at DESC`,
+                  [user.id],
+                ),
+                'No property notices have been issued.',
+                (n) =>
+                  '<div><strong>' +
+                  esc(n.title) +
+                  '</strong><small>' +
+                  esc(n.label) +
+                  '</small><p class="preserve">' +
+                  esc(n.body) +
+                  '</p></div>',
+              ),
+            )
+          : '') +
         (role === 'tenant'
           ? panel('Appointments', visitsList(role, await records(db, user, role, 'visits')))
           : ''),
@@ -182,10 +251,19 @@ export async function registerPage(db, ctx, url, module, id) {
           : role === 'admin'
             ? 'Ticket inbox'
             : 'Requests';
+    const requested = Number(url.searchParams.get('page')),
+      page = Number.isSafeInteger(requested) ? Math.max(1, Math.min(requested, 100000)) : 1;
+    const pageLink = (number, label) => {
+      const params = new URLSearchParams(url.searchParams);
+      params.set('page', String(number));
+      return link(ctx.path + '?' + params, label);
+    };
     const items = await tickets(db, user, role, {
       search: (url.searchParams.get('q') ?? '').trim().slice(0, 120),
       status: url.searchParams.get('status') ?? '',
       kind: service ? 'service' : '',
+      limit: 26,
+      offset: (page - 1) * 25,
     });
     return shell(
       ctx,
@@ -197,7 +275,17 @@ export async function registerPage(db, ctx, url, module, id) {
             ? href(service ? '/new-service' : '/new', service ? 'Request a service' : 'New request')
             : '') +
         '</div>' +
-        panel('Register', ticketFilters(role, ctx.path, url) + ticketList(role, items)) +
+        panel(
+          'Register',
+          ticketFilters(role, ctx.path, url) +
+            ticketList(role, items.slice(0, 25)) +
+            (page > 1 || items.length > 25
+              ? '<nav class="actions" aria-label="Register pages">' +
+                (page > 1 ? pageLink(page - 1, 'Previous page') : '') +
+                (items.length > 25 ? pageLink(page + 1, 'Next page') : '') +
+                '</nav>'
+              : ''),
+        ) +
         (service
           ? panel(
               'Upcoming appointments',
