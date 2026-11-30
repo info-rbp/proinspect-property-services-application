@@ -30,3 +30,7 @@ See [production sitemap acceptance](docs/PRODUCTION_V2_PUBLICATION.md). All top-
 ## Onboarding Portal (development foundation)
 
 The separate Node.js onboarding application in `apps/onboarding` provides six interactive planning journeys, scoped to local/private staging. Run `pnpm dev:onboarding` (port 8081) and `pnpm test:onboarding`. Build it independently with `docker build -f apps/onboarding/Dockerfile .`. The optional marketing `ONBOARDING_ORIGIN` setting enables a staging-only footer entry and allowlisted sector handover. No customer records, database access, agreements, bookings or payments are created. See [Onboarding Cloud Run implementation and integration plan](docs/ONBOARDING_CLOUD_RUN.md).
+
+## Operational onboarding development lab
+
+Run `ONBOARDING_LAB_DB=/tmp/proinspect-onboarding-lab.sqlite pnpm dev:onboarding:lab`, then open http://127.0.0.1:8081/lab. Synthetic sample applicant, reviewer and independent approver accounts exercise persistent drafts, requests, assessment, proposals and synthetic activation. Never enter real customer information. Local-only; hosted staging is deliberately read-only. See [operational guide](docs/ONBOARDING_OPERATIONAL_GUIDE.md), [API contracts](contracts/README.md) and [PostgreSQL migration](database/postgresql/README.md). Run `pnpm test:onboarding` and `pnpm test:onboarding:browser`.

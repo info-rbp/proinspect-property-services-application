@@ -1,5 +1,7 @@
 # ONB-001 — Cloud Run Onboarding Portal
 
+> Historical initial foundation. For the enhanced workflow, local persistent synthetic API and assessment workspace, see [ONB-002–004 operational guide](ONBOARDING_OPERATIONAL_GUIDE.md). The hosted preview and infrastructure safeguards remain in force.
+
 Status: implemented planning interface; proposed operational migration. Reviewed baseline: main 4b3b28a051702a32228640ba00a56827d88cd75c. Source of prior design: six-category onboarding specification and former Cloudflare foundation in info-rbp/proinspect. This repository is the new source of truth for the website and onboarding foundation; do not copy old Worker resource IDs, secrets or databases.
 
 ## Repository assessment and decision
