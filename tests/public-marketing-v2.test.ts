@@ -39,3 +39,5 @@ test('onboarding entry is staging only and forwards no arbitrary query data',()=
  assert.equal(onboardingEntry('staging',null,'https://marketing.example.com/onboarding').status,503);
  for(const sector of ['//evil.example','__proto__','https://evil.example','../contact',''])assert.equal(onboardingEntry('local',target,'http://localhost/onboarding?sector='+encodeURIComponent(sector)).status,400);
 });
+
+test('onboarding service deep links are allowlisted interest only',()=>{const target=new URL('https://onboarding-staging.example.com');assert.deepEqual(onboardingEntry('staging',target,'https://marketing.example.com/onboarding?sector=residential&service=routine-inspection&token=do-not-forward'),{status:302,location:'https://onboarding-staging.example.com/residential?service=routine-inspection'});assert.equal(onboardingEntry('staging',target,'https://marketing.example.com/onboarding?sector=commercial&service=routine-inspection').status,400);});

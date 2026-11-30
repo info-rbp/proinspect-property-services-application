@@ -23,3 +23,9 @@ apps/marketing/app/components/images/subscription-care*.webp
 **/*.tfvars
 **/*.tfvars.json
 gha-creds-*.json
+
+# Local synthetic onboarding lab (never commit application data)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal

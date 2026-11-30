@@ -1,0 +1,60 @@
+name: Onboarding independent service verification
+on:
+  pull_request:
+    paths: ['apps/onboarding/**','database/postgresql/**','contracts/**','tests/onboarding-browser/**','playwright.onboarding.config.mjs','packages/marketing/onboarding-entry.ts','package.json','.github/workflows/onboarding-verify.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: onboarding-verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  onboarding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:onboarding
+      - name: Build exact onboarding container
+        run: docker build --platform linux/amd64 -f apps/onboarding/Dockerfile -t proinspect-onboarding:ci .
+      - name: Run hosted-mode image locally
+        run: |
+          docker run -d --rm --name onboarding-ci -p 127.0.0.1:8082:8080 -e APP_ENV=staging -e APP_ORIGIN=https://onboarding-staging.example.com -e BUILD_SHA="$GITHUB_SHA" proinspect-onboarding:ci
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8082/api/health; then exit 0; fi; sleep 1; done
+          exit 1
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:onboarding:browser
+        env:
+          ONBOARDING_CONTAINER_ORIGIN: http://127.0.0.1:8082
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: onboarding-acceptance
+          path: |
+            artifacts/onboarding-browser.json
+            test-results/
+          retention-days: 14
+      - if: always()
+        run: docker rm -f onboarding-ci 2>/dev/null || true
+  postgres-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rehearse additive PostgreSQL migration in disposable database
+        run: |
+          docker run -d --rm --name onboarding-postgres -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
+          for i in $(seq 1 30); do if docker exec onboarding-postgres pg_isready -U postgres; then break; fi; sleep 1; done
+          docker exec -i onboarding-postgres psql -v ON_ERROR_STOP=1 -U postgres < database/postgresql/001_onboarding.sql
+          docker exec -i onboarding-postgres psql -v ON_ERROR_STOP=1 -U postgres < database/postgresql/verify_onboarding.sql
+      - if: always()
+        run: docker rm -f onboarding-postgres 2>/dev/null || true
