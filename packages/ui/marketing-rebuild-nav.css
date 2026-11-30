@@ -16,4 +16,6 @@ html:has(body.site .mkt-header-wrap) {scroll-padding-top:126px;}
 @media(max-width:380px){.site .mkt-site-header .mkt-header-identity {gap:.35rem;}.site .mkt-site-header .mkt-header-identity .mkt-header-book {padding-inline:.55rem;font-size:.69rem;}.site .mkt-site-header .mkt-site-links.pi-flat-nav {gap:0 .65rem;}}
 @media(max-height:360px){.site .mkt-header-wrap {position:relative;}html:has(body.site .mkt-header-wrap) {scroll-padding-top:0;}}
 
-.mkt-header-actions .mkt-account-entry{font-size:.875rem;font-weight:650;color:#203440;white-space:nowrap;margin-inline-end:.75rem}
+/* Account entry sits on the same dark header as the primary navigation. */
+.site .mkt-header-actions .mkt-account-entry{font-size:.875rem;font-weight:650;color:#eef8f5;white-space:nowrap;margin-inline-end:.75rem}
+.site .mkt-header-actions .mkt-account-entry:hover{color:#f0d2a3;text-decoration:underline}
