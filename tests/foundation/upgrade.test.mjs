@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes} from 'node:crypto';
 import {readFile,readdir} from 'node:fs/promises';
 import pg from 'pg';
 import {settings,verifyInstance,root} from '../../scripts/development/environment.mjs';
@@ -65,13 +65,23 @@ test('populated V2 upgrade, concurrency, and separate runtime and worker privile
   assert.equal(competing.filter(x=>x.status==='fulfilled').length,1);
   assert.equal(competing.find(x=>x.status==='rejected').reason.code,'23514');
   assert.equal(Number((await one(db,'SELECT sum(cents) AS n FROM foundation.allocation_refs WHERE transaction_id=$1',[payment])).n),700);
-  await owner.query('CREATE ROLE "'+web+'" NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS');webCreated=true;
-  await owner.query('CREATE ROLE "'+worker+'" NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS');workerCreated=true;
+  const webPassword=randomBytes(32).toString('hex'),workerPassword=randomBytes(32).toString('hex');
+  const createRole=(role,password)=>owner.query("CREATE ROLE \""+role+"\" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '"+password+"'");
+  await createRole(web,webPassword);webCreated=true;
+  await createRole(worker,workerPassword);workerCreated=true;
   await installRoleContract(db,web,worker);
-  webDb=new pg.Pool({connectionString:url.href,options:'-c role='+web,max:2});
-  workerDb=new pg.Pool({connectionString:url.href,options:'-c role='+worker,max:2});
-  assert.equal((await one(webDb,'SELECT current_user AS name')).name,web);
-  assert.equal((await one(workerDb,'SELECT current_user AS name')).name,worker);
+  const credentials=(role,password)=>{const u=new URL(url);u.username=role;u.password=password;return u.href;};
+  webDb=new pg.Pool({connectionString:credentials(web,webPassword),max:2});
+  workerDb=new pg.Pool({connectionString:credentials(worker,workerPassword),max:2});
+  assert.deepEqual(await one(webDb,'SELECT current_user AS name,session_user AS login'),{name:web,login:web});
+  assert.deepEqual(await one(workerDb,'SELECT current_user AS name,session_user AS login'),{name:worker,login:worker});
+  for(const [pool,role] of [[webDb,worker],[workerDb,web]]){
+   await assert.rejects(pool.query('SET ROLE "'+role+'"'),denied);
+   await assert.rejects(pool.query('CREATE TEMP TABLE illegal(id int)'),denied);
+  }
+  // Read-only lookup locking must work without granting the role actual mutation authority.
+  for(const q of ['SELECT id FROM portal.tenancies LIMIT 1 FOR SHARE','SELECT id FROM portal.quote_catalogue LIMIT 1 FOR SHARE','SELECT local_id FROM portal.stripe_invoice_bindings LIMIT 1 FOR UPDATE','SELECT id FROM foundation.access_scopes LIMIT 1 FOR SHARE'])await webDb.query(q);
+  for(const q of ['UPDATE portal.accounts SET issuer=issuer WHERE false','UPDATE portal.intake_staff SET can_register=true WHERE false','UPDATE portal.property_access SET property_id=property_id WHERE false','UPDATE portal.requests SET property_id=property_id WHERE false','UPDATE portal.invoices SET recipient=recipient WHERE false','UPDATE onboarding.applications SET applicant_subject=applicant_subject WHERE false','UPDATE foundation.access_scopes SET id=id WHERE false','UPDATE portal.quote_catalogue SET id=id WHERE false','UPDATE portal.tenancies SET id=id WHERE false','UPDATE portal.stripe_invoice_bindings SET local_id=local_id WHERE false'])await assert.rejects(webDb.query(q),denied);
   const scoped={id:ids.staff,mfa:true,csrf:'synthetic'};
   await db.query('INSERT INTO foundation.access_administrators(account_id) VALUES($1)',[ids.staff]);
   await db.query('INSERT INTO foundation.access_scopes(administrator,property_id) VALUES($1,$2)',[ids.staff,ids.home]);
