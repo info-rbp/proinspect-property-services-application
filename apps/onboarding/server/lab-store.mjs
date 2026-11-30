@@ -148,6 +148,7 @@ export function createLabStore(filename){
  }
  function acceptInvitation(a,body,key){
   if(a.role!=='applicant')fail(403,'FORBIDDEN','Applicant required');
+  if(typeof body.code!=='string'||body.code.length>200||!body.code.trim())fail(422,'INVALID_INVITATION','Enter a valid synthetic invitation reference');
   return transact(a,key,'invitation',{tokenHash:hash(String(body.code??''))},()=>{
    const tokenHash=hash(String(body.code??'')),i=q('SELECT * FROM invitations WHERE token_hash=? AND recipient_id=?',tokenHash,a.id);
    if(!i||i.expires_at<=Date.now()||i.consumed_at)fail(404,'INVALID_INVITATION','Invitation is invalid, expired or already used');

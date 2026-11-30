@@ -116,3 +116,7 @@ test('local HTTP authenticates fixture sessions and enforces origin, role and AP
  assert.equal((await post('/api/v1/applications/'+app.id+'/commands/claim',{revision:app.revision},cookie)).status,403);
  assert.equal((await fetch(base+'/applications/'+app.id+'/edit',{headers:{Cookie:cookie}})).status,200);
 });
+
+test('partial draft survives restart-ready storage and branch edits invalidate hidden answers',()=>{
+ const store=createLabStore(':memory:');try{const a=actors(store)['applicant-a'];let app=store.create(a,{sector:'residential'},key());app=store.save(a,app.id,'identity',{revision:app.revision,values:{role:'owner'}},key());app=store.save(a,app.id,'intent',{revision:app.revision,values:{intent:'inspection'}},key());app=store.save(a,app.id,'customer',{revision:app.revision,values:{authority:'owner',customerName:'Partial synthetic name',contactEmail:null,phone:null},partial:true},key());assert.equal(store.details(a,app.id).answers.customerName,'Partial synthetic name');assert.throws(()=>store.save(a,app.id,'asset',{revision:app.revision,values:{}},key()),{code:'PRIOR_STEP_REQUIRED'});app=store.save(a,app.id,'identity',{revision:app.revision,values:{role:'manager'}},key());assert.deepEqual(app.answers,{role:'manager'});assert.throws(()=>store.save(a,app.id,'intent',{revision:app.revision,values:{intent:'inspection'}},key()),{code:'VALIDATION'});}finally{store.close();}
+});
