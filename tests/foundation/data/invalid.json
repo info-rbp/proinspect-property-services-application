@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "source": "invalid-example",
+  "records": [
+    {
+      "entity": "property",
+      "key": "site",
+      "data": {
+        "canonical_ref": "DEV-courtyard",
+        "label": "Conflicting place",
+        "address": "Test",
+        "sector": "residential"
+      }
+    },
+    {
+      "entity": "property",
+      "key": "site",
+      "data": {
+        "label": "Duplicate"
+      }
+    },
+    {
+      "entity": "customer",
+      "key": "empty",
+      "data": {
+        "reference": "missing-name"
+      }
+    },
+    {
+      "entity": "occupancy",
+      "key": "orphan",
+      "data": {
+        "tenancy_id": "unknown",
+        "property_id": "site",
+        "customer_id": "empty",
+        "relationship": "occupant",
+        "starts": "2025-01-01"
+      }
+    }
+  ]
+}

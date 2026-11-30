@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "source": "training",
+  "records": [
+    {
+      "entity": "identity",
+      "key": "owner",
+      "data": {
+        "issuer": "https://identity.proinspect.test",
+        "subject": "owner"
+      }
+    },
+    {
+      "entity": "organisation",
+      "key": "agency",
+      "data": {
+        "reference": " Training-agency ",
+        "name": "Training Agency",
+        "kind": "agency"
+      }
+    },
+    {
+      "entity": "customer",
+      "key": "owner",
+      "data": {
+        "reference": "training-owner",
+        "name": "Training owner"
+      }
+    },
+    {
+      "entity": "customer",
+      "key": "agency",
+      "data": {
+        "reference": "training-agency-customer",
+        "name": "Training agency",
+        "organisation_id": "agency"
+      }
+    },
+    {
+      "entity": "property",
+      "key": "site",
+      "data": {
+        "canonical_ref": "Training-site",
+        "label": "Training site",
+        "address": "25 Example Avenue",
+        "sector": "commercial"
+      }
+    },
+    {
+      "entity": "portfolio",
+      "key": "suite",
+      "data": {
+        "reference": "training-portfolio",
+        "name": "Training portfolio",
+        "customer_id": "agency"
+      }
+    },
+    {
+      "entity": "portfolio_property",
+      "key": "link",
+      "data": {
+        "portfolio_id": "suite",
+        "property_id": "site"
+      }
+    },
+    {
+      "entity": "property_party",
+      "key": "managed",
+      "data": {
+        "customer_id": "agency",
+        "property_id": "site",
+        "relationship": "manager",
+        "starts": "2025-01-01"
+      }
+    },
+    {
+      "entity": "asset",
+      "key": "building",
+      "data": {
+        "property_id": "site",
+        "kind": "building",
+        "reference": "building-a",
+        "name": "Building A"
+      }
+    },
+    {
+      "entity": "asset",
+      "key": "suite",
+      "data": {
+        "parent_id": "building",
+        "property_id": "site",
+        "kind": "unit",
+        "reference": "unit-a",
+        "name": "Unit A"
+      }
+    },
+    {
+      "entity": "tenancy",
+      "key": "term",
+      "data": {
+        "property_id": "site",
+        "label": "Training lease",
+        "starts": "2025-01-01",
+        "active": true
+      }
+    },
+    {
+      "entity": "occupancy",
+      "key": "occupant",
+      "data": {
+        "tenancy_id": "term",
+        "property_id": "site",
+        "asset_id": "suite",
+        "customer_id": "owner",
+        "relationship": "leaseholder",
+        "starts": "2025-01-01"
+      }
+    },
+    {
+      "entity": "worker",
+      "key": "contractor",
+      "data": {
+        "reference": "training-contractor",
+        "name": "Training contractor",
+        "kind": "contractor",
+        "organisation_id": "agency"
+      }
+    },
+    {
+      "entity": "service",
+      "key": "visit",
+      "data": {
+        "version": "development-v1",
+        "sector": "residential",
+        "service_code": "sample-check"
+      }
+    },
+    {
+      "entity": "recurring",
+      "key": "schedule",
+      "data": {
+        "reference": "training-recurrence",
+        "property_id": "site",
+        "service_id": "visit",
+        "interval_days": 30,
+        "starts": "2025-01-01"
+      }
+    },
+    {
+      "entity": "request",
+      "key": "case",
+      "data": {
+        "property_id": "site",
+        "owner_id": "owner",
+        "source": "client",
+        "kind": "service",
+        "category": "Inspection",
+        "subject": "Training inspection instruction",
+        "priority": "Routine"
+      }
+    },
+    {
+      "entity": "message",
+      "key": "update",
+      "data": {
+        "request_id": "case",
+        "author": "owner",
+        "audience": "staff",
+        "body": "Synthetic imported history",
+        "created": "2025-01-02T00:00:00Z"
+      }
+    },
+    {
+      "entity": "assignment",
+      "key": "job",
+      "data": {
+        "request_id": "case",
+        "worker_id": "contractor",
+        "responsibility": "Inspect",
+        "starts": "2025-01-03"
+      }
+    },
+    {
+      "entity": "inspection",
+      "key": "inspection",
+      "data": {
+        "reference": "training-inspection",
+        "property_id": "site",
+        "request_id": "case",
+        "asset_id": "suite",
+        "inspected_on": "2025-01-04"
+      }
+    },
+    {
+      "entity": "document",
+      "key": "report",
+      "data": {
+        "property_id": "site",
+        "inspection_id": "inspection",
+        "reference": "training-report",
+        "version": 1,
+        "title": "Training report",
+        "source_ref": "archive-001"
+      }
+    },
+    {
+      "entity": "invoice",
+      "key": "invoice",
+      "data": {
+        "property_id": "site",
+        "recipient": "owner",
+        "reference": "TRN-0001",
+        "amount_cents": 10000,
+        "state": "Issued",
+        "issued_at": "2025-01-05T00:00:00Z"
+      }
+    },
+    {
+      "entity": "obligation",
+      "key": "due",
+      "data": {
+        "reference": "training-due",
+        "property_id": "site",
+        "customer_id": "owner",
+        "invoice_id": "invoice",
+        "due_on": "2025-02-01",
+        "cents": 10000
+      }
+    },
+    {
+      "entity": "transaction",
+      "key": "paid",
+      "data": {
+        "property_id": "site",
+        "provider": "synthetic",
+        "mode": "test",
+        "account_ref": "dev-training",
+        "reference": "payment-1",
+        "cents": 2500,
+        "currency": "AUD"
+      }
+    },
+    {
+      "entity": "allocation",
+      "key": "part",
+      "data": {
+        "property_id": "site",
+        "transaction_id": "paid",
+        "obligation_id": "due",
+        "cents": 2500
+      }
+    }
+  ]
+}

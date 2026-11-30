@@ -1,3 +1,5 @@
+import {readFile,stat} from 'node:fs/promises';
+import {importBatch,rollbackBatch} from './importer.mjs';
 import {initialise,settings,stop} from './environment.mjs';
 import {seed} from './seed.mjs';
 import {migrate,withDatabase} from './database.mjs';
@@ -13,7 +15,19 @@ async function main() {
       return;
     }
     if(cmd==='seed') return seed(db);
-    throw Error('Use init, migrate, reset or stop.');
+    if(['preview','import','rollback','imports'].includes(cmd)) {
+      const arg=process.argv[3];
+      let result;
+      if(cmd==='imports') result=(await db.query('SELECT id,source,operation,outcome,report,created_at FROM foundation.import_runs ORDER BY created_at DESC LIMIT 50')).rows;
+      else if(cmd==='rollback') result=await rollbackBatch(db,arg);
+      else {
+        if(!arg || (await stat(arg)).size>8*1024*1024) throw Error('Supply a version 1 JSON file within 8 MiB.');
+        result=await importBatch(db,JSON.parse(await readFile(arg,'utf8')),{apply:cmd==='import'});
+      }
+      console.log(JSON.stringify(result,null,2));if(result.errors?.length) process.exitCode=2;
+      return;
+    }
+    throw Error('Unknown foundation command. See docs/phase-1.');
   });
   console.log('Development '+cmd+' complete.');
 }
