@@ -1,6 +1,7 @@
 import { Link, useLoaderData, type LoaderFunctionArgs, type MetaFunction } from 'react-router';
 import { v2ByPath, v2ByRef, v2Children, type V2Page } from '../../../../packages/marketing/public-sitemap-v2';
 import { editorialFor, V2_RESOURCE_LINKS } from '../../../../packages/marketing/v2-editorial';
+import { ModularEditorialPage } from '../components/modular-pages';
 import { EditorialHero } from '../components/editorial';
 import { ServiceSection, ServiceTiles, ServiceProcess, ServiceCta, ServiceFeature } from '../components/service-page';
 import { MarketingFaq } from '../components/page-patterns';
@@ -26,6 +27,7 @@ export function loader({request}:LoaderFunctionArgs) {
 export const meta:MetaFunction<typeof loader>=({loaderData:p})=>p?seo(p.title,editorialFor(p)?.lead??p.title,p.path,{noindex:true}):[];
 export default function V2PageRoute(){
  const p=useLoaderData<typeof loader>(), d=editorialFor(p)!;
+ if(p.ref.startsWith('7.'))return <ModularEditorialPage page={p} d={d}/>;
  const root=p.ref.split('.')[0], parent=p.parent?v2ByRef(p.parent):undefined, primary=v2ByRef(root), image=imageFor(p);
  const children=v2Children(p.ref);
  const refs=V2_RESOURCE_LINKS[p.ref]??[];
