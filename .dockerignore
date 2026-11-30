@@ -16,3 +16,5 @@ gha-creds-*.json
 **/*.tfstate*
 **/.terraform
 **/*.tfvars
+
+.tenant-local

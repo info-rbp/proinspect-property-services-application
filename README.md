@@ -34,3 +34,6 @@ The separate Node.js onboarding application in `apps/onboarding` provides six in
 ## Operational onboarding development lab
 
 Run `ONBOARDING_LAB_DB=/tmp/proinspect-onboarding-lab.sqlite pnpm dev:onboarding:lab`, then open http://127.0.0.1:8081/lab. Synthetic sample applicant, reviewer and independent approver accounts exercise persistent drafts, requests, assessment, proposals and synthetic activation. Never enter real customer information. Local-only; hosted staging is deliberately read-only. See [operational guide](docs/ONBOARDING_OPERATIONAL_GUIDE.md), [API contracts](contracts/README.md) and [PostgreSQL migration](database/postgresql/README.md). Run `pnpm test:onboarding` and `pnpm test:onboarding:browser`.
+## Tenant Portal development branch
+
+See [Tenant Portal development release](docs/TENANT_PORTAL.md) for the independent local operational app, invitation-based tenant/admin sessions, testing, and production integration gates. The marketing release remains separate.

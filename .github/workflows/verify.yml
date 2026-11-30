@@ -24,6 +24,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Tenant Portal mobile and desktop workflow acceptance
+        run: pnpm test:tenant:browser
       - name: Node HTTP server acceptance
         env:
           MARKETING_V2_BUILT: '1'

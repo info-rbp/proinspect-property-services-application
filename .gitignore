@@ -29,3 +29,5 @@ gha-creds-*.json
 *.sqlite-wal
 *.sqlite-shm
 *.sqlite-journal
+# Synthetic local Tenant Portal database and uploads
+.tenant-local/
