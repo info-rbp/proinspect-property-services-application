@@ -28,7 +28,7 @@ export const link = (url, title, primary = false) =>
   '</a>';
 const hidden = (name, value) =>
   '<input type="hidden" name="' + esc(name) + '" value="' + esc(value) + '">';
-export const status = (v) => '<span class="status">' + esc(clean(v)) + '</span>';
+export const status = (v) => { const value=clean(v); const tone=/^(resolved|closed|completed|paid|approved|released|accepted|issued)$/i.test(value)?'done':/^(urgent|overdue|rejected|declined|failed|cancelled|action required)$/i.test(value)?'attention':/^(in progress|scheduled|processing|pending|under review)$/i.test(value)?'progress':''; return '<span class="status '+tone+'">'+esc(value)+'</span>'; };
 export const textField = (name, label, { type = 'text', required = true, max = 150 } = {}) =>
   '<label class="field">' +
   esc(label) +
@@ -87,6 +87,8 @@ export const form = (
 export const panel = (title, body) =>
   '<section class="panel"><h2>' + esc(title) + '</h2>' + body + '</section>';
 export const empty = (message) => '<p class="empty">' + esc(message) + '</p>';
+export const feedback = (message,kind='notice') => '<p class="feedback '+(kind==='error'?'error':'')+'" role="'+(kind==='error'?'alert':'status')+'">'+esc(message)+'</p>';
+export const dataTable=(caption,columns,items)=>items.length?'<div class="table-scroll" role="region" aria-label="'+esc(caption)+'" tabindex="0"><table><caption>'+esc(caption)+'</caption><thead><tr>'+columns.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+items.map(row=>'<tr>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':empty('No records available.');
 const names = {
   tenant: 'Tenant Portal',
   client: 'Client Portal',
@@ -141,7 +143,7 @@ export function shell(ctx, title, body, { script, style, heading = true } = {}) 
             '<a href="' +
             href +
             '"' +
-            (href === path ? ' aria-current="page"' : '') +
+            (href === path ? ' aria-current="page"' : key && path.startsWith(href+'/') ? ' aria-current="location"' : '') +
             '>' +
             esc(label) +
             '</a>'

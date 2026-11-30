@@ -185,3 +185,21 @@ textarea:focus-visible {
     flex-wrap: wrap;
   }
 }
+
+/* Shared private-workspace tokens extend the established navy/teal palette. */
+:root {
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem;
+  --control-min: 44px; --radius-control: 5px; --radius-panel: 7px;
+}
+.sidebar nav a[aria-current='location'] { background: #e1efee; color: #075963; }
+.sidebar nav a, .primary, .secondary, .field input:not([type='checkbox']), .field select { min-height: var(--control-min); }
+.table-scroll { overflow-x: auto; max-width: 100%; }
+.table-scroll table { width: 100%; border-collapse: collapse; text-align: left; }
+.table-scroll caption { text-align: left; font-weight: 650; padding: var(--space-2); }
+.table-scroll th, .table-scroll td { padding: var(--space-3); border-bottom: 1px solid var(--line); vertical-align: top; }
+.table-scroll th { background: var(--bg); }
+.table-scroll:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+.field { min-width: 0; }
+.field textarea, .field select, .field input:not([type='checkbox']) { max-width: 100%; }
+button:disabled { cursor: not-allowed; opacity: .65; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

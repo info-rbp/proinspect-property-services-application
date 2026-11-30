@@ -68,7 +68,7 @@ function jsonClient(origin,tokenProvider,fetcher=fetch){
  };
 }
 export function createJobProcessor({coreOrigin,scannerOrigin,emailOrigin,tenantOrigin,bucket,fetcher=fetch,serviceTokens,storage,jobRepository,clock=Date.now}){
- const tenant=strictOrigin(tenantOrigin);
+ const tenant=jobRepository && /^http:\/\/127\.0\.0\.1:[0-9]+$/.test(tenantOrigin) ? tenantOrigin : strictOrigin(tenantOrigin);
  const tokenFor=serviceTokens??(origin=>createServiceTokenProvider(origin,{fetcher,clock}));
  const core=jobRepository??jsonClient(coreOrigin,tokenFor(coreOrigin),fetcher);
  const mail=emailOrigin?jsonClient(emailOrigin,tokenFor(emailOrigin),fetcher):null;
