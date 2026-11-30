@@ -3,6 +3,7 @@ import { EditorialHero } from './editorial';
 import { ServiceSection, ServiceTiles, ServiceFeature, ServiceProcess, ServiceFaq, ServiceCta } from './service-page';
 import { MODULAR_DESIGNS, MODULAR_PROCESS, MODULAR_PERMIT_STEPS, MODULAR_SOURCES, modularDesign, modularDesignFacts, modularDesignPath } from '../../../../packages/marketing/modular-vikal';
 import { V2_PAGES, v2ByRef, type V2Page } from '../../../../packages/marketing/public-sitemap-v2';
+import { VIKAL_MODEL_MEDIA, VIKAL_LANDING_MEDIA, VIKAL_RENT_MEDIA, VIKAL_MEDIA_CREDIT, type VikalMediaAsset } from '../../../../packages/marketing/modular-media';
 import type { V2Editorial } from '../../../../packages/marketing/v2-editorial-types';
 
 const catalogue = '/modular/modular-designs';
@@ -11,13 +12,34 @@ const infoPath = '/modular/modular-information';
 const rentalPath = '/modular/buy-to-rent-with-proinspect';
 const contact = (topic:string) => '/contact?topic='+encodeURIComponent(topic);
 const supplier = 'https://www.vikalmodular.com.au/';
-const illustration = 'Concept imagery only — not a photograph or plan of a particular Vikal home.';
+const illustration = 'Supplier design imagery is indicative. Renderings are not construction drawings; confirm the final project specifications with Vikal.';
 
+function VikalImage({asset,priority=false,thumbnail=false}:{asset:VikalMediaAsset;priority?:boolean;thumbnail?:boolean}) {
+  return <img data-vikal-asset={asset.id} src={asset.path} alt={asset.alt}
+    className={thumbnail?'pi-solution-image':'pi-vikal-image'}
+    loading={priority?'eager':'lazy'} decoding={priority?'auto':'async'} fetchPriority={priority?'high':'auto'}/>;
+}
+function VikalFigure({asset,priority=false,expand=false}:{asset:VikalMediaAsset;priority?:boolean;expand?:boolean}) {
+  return <figure className={'pi-vikal-figure'+(asset.kind==='plan'?' pi-vikal-plan':'')}>
+    {expand?<a className="pi-vikal-expand" href={asset.path} target="_blank" rel="noopener" aria-label={'Open full-size '+asset.alt+' (new tab)'}><VikalImage asset={asset}/></a>:<VikalImage asset={asset} priority={priority}/>}
+    <figcaption>{asset.caption} · {VIKAL_MEDIA_CREDIT}{expand?' · Select image to enlarge.':''}</figcaption>
+  </figure>;
+}
 function CatalogueTiles() {
-  return <ServiceTiles items={MODULAR_DESIGNS.map(m=>({
-    title:m.name, copy:modularDesignFacts(m)+' — '+m.summary+(m.status==='coming-soon'?' Supplier concept coming soon.':''),
-    href:modularDesignPath(m),action:'Explore '+m.name,icon:'home' as const,
-  }))}/>;
+  return <div className="pi-solution-grid pi-solution-grid-thirds pi-vikal-catalogue">
+    {MODULAR_DESIGNS.map(m=>{
+      const asset=VIKAL_MODEL_MEDIA[m.ref].hero;
+      return <article key={m.ref} className="pi-solution-tile pi-solution-photo">
+        <VikalImage asset={asset} thumbnail/>
+        <div className="pi-solution-content">
+          <h3>{m.name}</h3>
+          <p>{modularDesignFacts(m)} — {m.summary}{m.status==='coming-soon'?' Supplier concept coming soon.':''}</p>
+          <p className="pi-vikal-credit">{asset.kind==='project'?'Supplier project example':'Vikal design imagery'} · {VIKAL_MEDIA_CREDIT}</p>
+          <Link className="pi-inline-link" to={modularDesignPath(m)}>Explore {m.name}<span aria-hidden="true">↗</span></Link>
+        </div>
+      </article>;
+    })}
+  </div>;
 }
 
 function SupplierLinks({refId}:{refId:string}) {
@@ -41,7 +63,7 @@ export function ModularLanding() {
   return <article data-page-type="PT02-A" data-sitemap-ref="7" data-modular-page="landing">
     <EditorialHero band="modular-hero" eyebrow="ProInspect Modular" title="Modular homes. More possibilities for your property."
       intro="Discover flexible home designs from Vikal Modular and explore how a new dwelling could fit your property, family or investment plans."
-      image="modular" qualification={illustration+' ProInspect is not a builder.'} primary={{label:'Explore Modular Designs',to:catalogue}} secondary={{label:'Discuss your project',to:contact('Modular homes')}}/>
+      image="modular" media={<VikalFigure asset={VIKAL_LANDING_MEDIA} priority/>} qualification={illustration+' ProInspect is not a builder.'} primary={{label:'Explore Modular Designs',to:catalogue}} secondary={{label:'Discuss your project',to:contact('Modular homes')}}/>
     <ServiceSection band="modular-introduction" eyebrow="A different way to build" title="Make more of the property you have." neutral>
       <p>Modular construction brings much of the building work into a controlled off-site setting. Vikal develops and manufactures homes in Western Australia for transport and installation at a suitable site. ProInspect's proposed sales and property-support pathway connects your initial enquiry with the relevant building provider and longer-term property services.</p>
       <Link className="pi-inline-link" to="/modular/what-is-modular-construction">What is modular construction? →</Link>
@@ -111,6 +133,7 @@ function BuildToRent({page,d}:{page:V2Page;d:V2Editorial}) {
 
 export function ModularEditorialPage({page,d}:{page:V2Page;d:V2Editorial}) {
   const model=modularDesign(page.ref);
+  const media=model?VIKAL_MODEL_MEDIA[model.ref]:undefined;
   const crumbs=page.ref.split('.').slice(0,-1).map((_,i)=>v2ByRef(page.ref.split('.').slice(0,i+1).join('.'))).filter((p):p is V2Page=>Boolean(p)).map(p=>({label:p.title,to:p.href}));
   const isRent=page.ref==='7.6';
   const steps=page.ref==='7.3'?MODULAR_PROCESS:page.ref==='7.4.1'?MODULAR_PERMIT_STEPS:undefined;
@@ -118,7 +141,8 @@ export function ModularEditorialPage({page,d}:{page:V2Page;d:V2Editorial}) {
   const questions:[string,string][]=d.questions??[['What should I prepare?',d.prepare],['What is the intended outcome?',d.outcome],['What must be confirmed?',d.boundary]];
   return <article data-page-type={page.type} data-sitemap-ref={page.ref} data-public-editorial="true" data-modular-page={model?'design':isRent?'build-to-rent':page.ref==='7.2'?'catalogue':'guide'}>
     <EditorialHero band="modular-hero" eyebrow="ProInspect Modular" title={page.title} intro={d.lead} image="modular"
-      qualification={illustration+(isRent?' Concept under development.':'')} breadcrumbs={[...crumbs,{label:page.title}]}
+      media={<VikalFigure asset={media?.hero??(isRent?VIKAL_RENT_MEDIA:VIKAL_LANDING_MEDIA)} priority/>}
+      qualification={illustration+(isRent?' Concept under development; image is an example design, not an available rental listing.':model?.status==='bespoke'?' Supplier project examples, not a fixed home model.':'')} breadcrumbs={[...crumbs,{label:page.title}]}
       primary={{label:isRent?'Register your interest':'Contact Us',to:contact(page.title)}} secondary={{label:page.ref==='7.2'?'Explore the range':'Explore Modular Designs',to:page.ref==='7.2'?'#modular-range':catalogue}}/>
     {isRent?<BuildToRent page={page} d={d}/>:model?<>
       <ServiceSection band="design-facts" eyebrow="Design at a glance" title={modularDesignFacts(model)} neutral>
@@ -127,14 +151,17 @@ export function ModularEditorialPage({page,d}:{page:V2Page;d:V2Editorial}) {
         </dl><p>{model.dimensions?'Published overall dimensions: '+model.dimensions+'. ':''}{model.status==='coming-soon'?'Coming soon — availability and final design must be confirmed.':model.status==='bespoke'?'A tailored design rather than a fixed catalogue product.':'Published dimensions and inclusions are indicative and subject to supplier confirmation.'}</p>
       </ServiceSection>
       <ServiceSection band="design-plan" eyebrow="Floor plan and layout" title="Understand the arrangement.">
-        <p>{d.outcome}</p><p>Use the original Vikal model information for available floor plans, drawings and dimensions. Supplier-approved drawings and product photography will be added to this page when reproduction is authorised.</p><SupplierLinks refId={page.ref}/>
+        <p>{d.outcome}</p>
+        {media?.plans.length?<><div className="pi-vikal-plan-stack">{media.plans.map(asset=><VikalFigure key={asset.id} asset={asset} expand/>)}</div><p>These are the supplier's published design plans for discussion only. They are not certified or approved construction drawings. Confirm dimensions, changes and site-specific requirements with Vikal.</p></>:<p>{model.status==='coming-soon'?'Vikal has not published a final Baronia floor plan. The display concept is still in development.':'Custom homes are individually drafted; there is no single standard floor plan.'}</p>}
+        <SupplierLinks refId={page.ref}/>
       </ServiceSection>
       <ServiceSection band="design-features" eyebrow="Design features" title={'Discover '+model.name} neutral>
         <ul className="mkt-check-list">{model.features.map(feature=><li key={feature}>{feature}</li>)}</ul>
-        <p>View photographs and any available plan on the <a href={model.source}>Vikal design page</a>. No unverified model photograph or floor plan is reproduced here.</p>
+        {media&&<div className="pi-vikal-gallery" aria-label={model.name+' supplier gallery'}>{media.gallery.map(asset=><VikalFigure key={asset.id} asset={asset} expand/>)}</div>}
+        <p>{model.status==='bespoke'?'Vikal’s published custom-project examples illustrate design possibilities; they are not fixed catalogue products.':'Vikal’s published imagery shows the model and possible design variations. Confirm the actual finish and inclusions for your project.'} See the <a href={model.source}>Vikal design page</a> for further information.</p>
       </ServiceSection>
-      <ServiceFeature band="design-finishes" image="innovation" eyebrow="Make it your own" title="Discuss finishes and customisation." tone="white">
-        <p>Consider the interior package, external cladding, appliances, storage, glazing and any changes to the layout. Vikal must confirm technical feasibility and the current inclusions.</p><p>Illustrative property image, not this Vikal design.</p><Link className="pi-inline-link" to={infoPath}>Explore modular information →</Link>
+      <ServiceFeature band="design-finishes" media={media?<VikalFigure asset={media.gallery[1]??media.hero}/>:undefined} image="innovation" eyebrow="Make it your own" title="Discuss finishes and customisation." tone="white">
+        <p>Consider the interior package, external cladding, appliances, storage, glazing and any changes to the layout. Vikal must confirm technical feasibility and the current inclusions.</p><p>Supplier imagery illustrates possible design or project choices; finishes may vary.</p><Link className="pi-inline-link" to={infoPath}>Explore modular information →</Link>
       </ServiceFeature>
       <ServiceSection band="design-delivery" eyebrow="Construction and delivery" title="Prepare your project." neutral>
         <ServiceProcess steps={MODULAR_PROCESS}/><p>{d.prepare}</p><p><Link to={processPath}>Explore the construction process</Link> · <Link to={catalogue}>Compare modular designs</Link></p>

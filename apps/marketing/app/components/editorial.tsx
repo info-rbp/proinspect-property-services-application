@@ -14,6 +14,7 @@ export function EditorialHero({
   breadcrumbs,
   benefit,
   qualification,
+  media,
   band,
 }: {
   eyebrow: string;
@@ -26,6 +27,7 @@ export function EditorialHero({
   breadcrumbs?: readonly { label: string; to?: string }[];
   benefit?: string;
   qualification?: ReactNode;
+  media?: ReactNode;
   band?: string;
 }) {
   return (
@@ -67,7 +69,7 @@ export function EditorialHero({
             {qualification && <p className="pi-service-qualification">{qualification}</p>}
           </div>
           <div className="pi-editorial-hero-image">
-            <BrandImage name={image} priority />
+            {media ?? <BrandImage name={image} priority />}
           </div>
         </div>
       </div>
