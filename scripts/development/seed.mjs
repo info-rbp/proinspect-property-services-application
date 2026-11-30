@@ -47,7 +47,7 @@ export async function seed(pool) {
    [sampleId(key),home,role,manage,approve,limit,finance,schedule,invite,issue]);
   for(const [key,assess,approve] of [['assessor',true,false],['approver',false,true]]) await put(
    'INSERT INTO portal.intake_staff(account_id,can_assess,can_approve) VALUES($1,$2,$3)',[sampleId(key),assess,approve]);
-  await put('INSERT INTO foundation.access_administrators VALUES($1)',[sampleId('administrator')]);
+  await db.query('INSERT INTO foundation.access_administrators(account_id,global_authority) VALUES($1,true) ON CONFLICT(account_id) DO UPDATE SET global_authority=true',[sampleId('administrator')]);
   await put('INSERT INTO foundation.access_scopes(administrator,property_id) VALUES($1,$2)',[sampleId('administrator'),home]);
   await put('INSERT INTO foundation.access_scopes(administrator,organisation_id) VALUES($1,$2)',[sampleId('administrator'),org]);
   await put("INSERT INTO portal.requests(id,property_id,tenancy_id,owner_id,source,kind,category,subject,priority,shared_client) VALUES($1,$2,$3,$4,'tenant','request','Maintenance & repairs','Example courtyard tap','Routine',true)",

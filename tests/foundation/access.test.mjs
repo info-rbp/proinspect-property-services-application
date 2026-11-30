@@ -15,6 +15,12 @@ test('identity administration, staff invitations, expiry, delegated membership a
    const admin={id:sampleId('administrator'),csrf:secret(),mfa:true}, user={id:sampleId('prospect'),verified_email:'prospect@example.test',mfa:true}, home=sampleId('courtyard');
    const form=(extra={})=>new URLSearchParams({confirm:'yes',target:user.id,property:home,nonce:randomUUID(),...extra});
    assert.deepEqual(await propertiesFor(db,admin,'admin'),[]);
+   const scoped={id:sampleId('operations'),csrf:secret(),mfa:true};
+   await db.query('INSERT INTO foundation.access_administrators(account_id) VALUES($1)',[scoped.id]);
+   await db.query('INSERT INTO foundation.access_scopes(administrator,property_id) VALUES($1,$2)',[scoped.id,home]);
+   await assert.rejects(changeAccess(db,scoped,'account',form({change:'suspend'})),e=>e.status===404);
+   await assert.rejects(changeAccess(db,scoped,'intake',form({profile:'approver'})),e=>e.status===404);
+   await assert.rejects(changeAccess(db,scoped,'property',form({property:sampleId('workshop'),profile:'delegate'})),e=>e.status===404);
    await assert.rejects(changeAccess(db,{...admin,mfa:false},'property',form({profile:'operations'})),e=>e.status===404);
    await assert.rejects(changeAccess(db,admin,'account',form({target:admin.id,change:'suspend'})),e=>e.status===403);
    await assert.rejects(changeAccess(db,admin,'property',form({property:sampleId('workshop'),profile:'delegate'})),e=>e.status===404);

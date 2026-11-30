@@ -5,6 +5,7 @@ import {shell,panel,textField,form,select,empty,rowsView,esc} from './views.mjs'
 export async function accessAdmin(db,u) {
  return Boolean(u?.mfa && await one(db,'SELECT 1 FROM foundation.access_administrators g JOIN portal.accounts a ON a.id=g.account_id WHERE a.enabled AND g.account_id=$1',[u.id]));
 }
+const globalAuthority=async(db,u)=>Boolean(u?.mfa && await one(db,'SELECT 1 FROM foundation.access_administrators g JOIN portal.accounts a ON a.id=g.account_id WHERE a.enabled AND g.account_id=$1 AND g.global_authority',[u.id]));
 const verifiedId=v=>uuid(v)?v:fail(400,'Select a valid record.');
 async function requireScope(db,u,kind,id) {
  const column=kind==='property'?'property_id':'organisation_id';
@@ -13,7 +14,13 @@ async function requireScope(db,u,kind,id) {
 export async function accessPage(db,ctx) {
  const u=ctx.user;
  if(!await accessAdmin(db,u)) missing();
- const people=await rows(db,'SELECT id,label,enabled FROM portal.accounts WHERE id<>$1 ORDER BY label,id',[u.id]);
+ const global=await globalAuthority(db,u);
+ const people=await rows(db,`SELECT a.id,a.label,a.enabled FROM portal.accounts a WHERE a.id<>$1 AND ($2::boolean OR EXISTS(
+ SELECT 1 FROM foundation.access_scopes s WHERE s.administrator=$1 AND (
+ EXISTS(SELECT 1 FROM portal.property_access p WHERE p.account_id=a.id AND p.property_id=s.property_id)
+ OR EXISTS(SELECT 1 FROM portal.tenancy_members m JOIN portal.tenancies t ON t.id=m.tenancy_id WHERE m.account_id=a.id AND t.property_id=s.property_id)
+ OR EXISTS(SELECT 1 FROM foundation.memberships m WHERE m.account_id=a.id AND m.organisation_id=s.organisation_id)
+ ))) ORDER BY a.label,a.id`,[u.id,global]);
  const properties=await rows(db,'SELECT p.id,p.label FROM foundation.access_scopes s JOIN portal.properties p ON p.id=s.property_id WHERE administrator=$1 ORDER BY p.label',[u.id]);
  const orgs=await rows(db,'SELECT o.id,o.name AS label FROM foundation.access_scopes s JOIN foundation.organisations o ON o.id=s.organisation_id WHERE administrator=$1 ORDER BY o.name',[u.id]);
  const picker=(name,label,list)=>select(name,label,list.map(x=>[x.id,x.label+' · '+x.id.slice(0,8)]));
@@ -21,8 +28,8 @@ export async function accessPage(db,ctx) {
  const confirmation='<label class="field"><input type="checkbox" name="confirm" value="yes" required> I have verified this account and its authority.</label>';
  const controls=(action,fields,label)=>form(u,'/admin/access/'+action,fields+confirmation,label);
  const pending=await rows(db,`SELECT i.id,i.property_id,p.label,a.label AS recipient,i.expires FROM foundation.staff_invitations i JOIN portal.properties p ON p.id=i.property_id JOIN portal.accounts a ON a.id=i.target JOIN foundation.access_scopes s ON s.property_id=p.id AND s.administrator=$1 WHERE i.used_at IS NULL AND i.revoked_at IS NULL AND i.expires>now() ORDER BY i.expires`,[u.id]);
- return shell(ctx,'Account access',panel('Identity and sessions',controls('account',person+select('change','Change',[['revoke','Revoke all sessions'],['suspend','Suspend account'],['resume','Resume account']]),'Apply account change'))+
-  panel('Staff responsibilities',controls('intake',person+select('profile','Onboarding responsibility',['assessor','approver','none']),'Update intake authority'))+
+ return shell(ctx,'Account access',(global?panel('Identity and sessions',controls('account',person+select('change','Change',[['revoke','Revoke all sessions'],['suspend','Suspend account'],['resume','Resume account']]),'Apply account change'))+
+  panel('Staff responsibilities',controls('intake',person+select('profile','Onboarding responsibility',['assessor','approver','none']),'Update intake authority')):panel('Scoped account access',empty('Global account suspension, session revocation and onboarding authority require a system administrator.')))+
   panel('Property permissions',properties.length?controls('property',person+property+select('profile','Assignment',[['operations','Invite operations staff'],['finance','Invite finance staff'],['delegate','Grant limited client access'],['remove_client','Remove client access'],['remove_admin','Remove staff access']]),'Apply property assignment'):empty('No properties are assigned for access administration.'))+
   panel('Organisation memberships',orgs.length?controls('membership',person+picker('organisation','Organisation',orgs)+select('profile','Responsibility',['administrator','manager','delegate','member','remove']),'Update membership'):empty('No organisations assigned.'))+
   panel('Tenant and customer invitations',properties.length?controls('withdraw',property+textField('invitation','Invitation identifier'),'Withdraw invitation')+
@@ -41,6 +48,7 @@ export async function changeAccess(db,u,action,data) {
   if(!staff.rowCount && !client.rowCount) missing();
   await audit(db,u.id,'invitation_withdrawn',args[0]);return '/admin/access';
  }
+ if(['account','intake'].includes(action) && !await globalAuthority(db,u)) missing();
  const target=verifiedId(data.get('target'));
  if(target===u.id) fail(403,'Another access administrator must change your authority.');
  const account=await one(db,'SELECT enabled FROM portal.accounts WHERE id=$1 FOR UPDATE',[target]);

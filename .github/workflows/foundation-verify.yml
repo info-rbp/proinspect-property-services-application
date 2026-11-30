@@ -1,0 +1,54 @@
+name: Phase 1 isolated development acceptance
+on:
+  push:
+    branches: [Sprint-V.3]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: foundation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  foundation:
+    if: github.ref == 'refs/heads/Sprint-V.3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - run: pnpm install --frozen-lockfile
+      - name: Install local PostgreSQL tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-server-dev-16
+          echo "DEV_PG_BINDIR=/usr/lib/postgresql/16/bin" >> "$GITHUB_ENV"
+      - name: Build exact application source
+        run: SOURCE_COMMIT="$GITHUB_SHA" pnpm build
+      - name: Initialise, reseed and reset disposable data
+        run: |
+          pnpm foundation init
+          pnpm foundation seed
+          pnpm foundation init
+          pnpm foundation reset
+      - name: Phase 1 database, import, identity and isolation tests
+        run: pnpm test:foundation
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Development identity and workspace browser acceptance
+        run: pnpm test:foundation:browser
+      - name: Check exact release identity
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const r=JSON.parse(fs.readFileSync("apps/marketing/build/server/release.json","utf8")); assert.equal(r.source,process.env.GITHUB_SHA); assert.match(r.fingerprint,/^[a-f0-9]{64}$/);'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foundation-verification
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - if: always()
+        run: pnpm foundation stop

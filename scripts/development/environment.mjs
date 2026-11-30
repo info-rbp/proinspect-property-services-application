@@ -32,7 +32,7 @@ export async function settings() {
     PORTAL_DATABASE_URL:database, STRIPE_MODE:'test'}};
 }
 function pgBin(cmd, args, opts = {}) {
-  const path = execFileSync('pg_config',['--bindir'],{encoding:'utf8'}).trim();
+  const path = process.env.DEV_PG_BINDIR || execFileSync('pg_config',['--bindir'],{encoding:'utf8'}).trim();
   return execFileSync(join(path,cmd), args, {stdio:['ignore','pipe','pipe'],encoding:'utf8', ...opts});
 }
 export async function initialise() {

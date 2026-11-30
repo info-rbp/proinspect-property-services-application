@@ -30,7 +30,9 @@
     "test:workspaces": "node --test tests/workspaces/*.test.mjs",
     "test:workspaces:browser": "playwright test --config playwright.workspaces.config.mjs",
     "workspace:jobs": "node apps/workspaces/jobs.mjs",
-    "foundation": "node scripts/development/cli.mjs"
+    "foundation": "node scripts/development/cli.mjs",
+    "test:foundation": "node --test --test-concurrency=1 tests/foundation/*.test.mjs",
+    "test:foundation:browser": "playwright test --config playwright.foundation.config.mjs"
   },
   "dependencies": {
     "jose": "6.2.18",
