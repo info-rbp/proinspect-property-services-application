@@ -10,7 +10,7 @@
     "dev": "pnpm --filter @proinspect/marketing dev",
     "build": "pnpm --filter @proinspect/marketing build",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/public-marketing-v2.test.ts tests/node-runtime.test.mjs",
+    "test": "node --experimental-strip-types --test tests/public-marketing-v2.test.ts tests/node-runtime.test.mjs tests/stripe-integration.test.ts",
     "test:marketing-v2": "playwright test --config playwright.marketing-v2.config.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "start": "pnpm --filter @proinspect/marketing start"
