@@ -1,11 +1,14 @@
 # Phase 1 acceptance and handover
 
-**Technical acceptance: PASSED for source commit `af72a0ad284d4a8992a9423b23ecc84144795697` on 30 November 2026. Owner review and approval remain outstanding.** This is a development-only acceptance, not production approval. The documentation-only handover commit records the tested source SHA; confirm the current branch's workflows before Phase 2. Do not merge main, deploy, or commence Phase 2 without approval.
+**Status: CLOSED — 30 November 2026.** Technical acceptance passed, and the owner's request to formally close Phase 1 is treated as authorisation for development-only closure. This does not assert that the owner independently inspected every screenshot or manually certified accessibility. The exact accepted development baseline is `4dc6bbd06bc6502dde35f48629635a0e21cc994f`; the subsequent closure record changes documentation only. No production approval, merge to main, deployment or Phase 2 implementation is authorised by this closure.
 
 ## Verified source and evidence
 
 - Branch: Sprint-V.3. Starting acceptance candidate: cbeaa5bae32a6edc9d0abfff0d3ab000371846c8.
 - Main remained d27d08a3e8078aab131aa702fa94c8470a3c2bf0.
+- **Accepted Phase 1 baseline:** [`4dc6bbd06bc6502dde35f48629635a0e21cc994f`](https://github.com/info-rbp/proinspect-property-services-application/commit/4dc6bbd06bc6502dde35f48629635a0e21cc994f); tree `1df1551e852ec73d096181fbc49bddff6260d04a`. This is a fixed Git commit, not the moving branch head. The original application/test source was `af72a0ad284d4a8992a9423b23ecc84144795697`; the only intervening file change was this acceptance report.
+- [Final baseline foundation verification — PASS](https://github.com/info-rbp/proinspect-property-services-application/actions/runs/46368711038): every job step passed, including the exact release-identity check.
+- [Final baseline unified regression — PASS](https://github.com/info-rbp/proinspect-property-services-application/actions/runs/46368711406): both verification and infrastructure-validation jobs and all steps passed.
 - [Foundation verification — PASS](https://github.com/info-rbp/proinspect-property-services-application/actions/runs/46368278376): all steps passed, 7 Node foundation tests, 10 Playwright tests, zero failures. Exact release identity checked.
 - [Unified regression — PASS](https://github.com/info-rbp/proinspect-property-services-application/actions/runs/46368278395): all verification and infrastructure-validation steps passed, including portal browser tests, shared PostgreSQL migrations and cross-role workflows, Node HTTP, Linux image build, unified container browser acceptance, local staging and production-profile sitemap/operational safety and deployment-profile validation.
 - [Foundation screenshots and test artifact](https://github.com/info-rbp/proinspect-property-services-application/actions/runs/46368278376/artifacts/15353272151) (runner artifact retention applies). [Current branch workflow results](https://github.com/info-rbp/proinspect-property-services-application/actions?query=branch%3ASprint-V.3).
@@ -22,8 +25,8 @@
 | 1.05 | shared design, 31 representative routes at 390/768/1280 px, automated accessibility at mobile/desktop, wizard draft persistence; corrected public account-link contrast | PASS (automated representative coverage) |
 | 1.06 | local adapters, quarantine, failure/retry, interrupted/stale lease, redrive, idempotency and signed synthetic invoice tests; missing-quarantine handling fixed | PASS |
 | 1.07 | configuration rejection, isolated setup and exact release source; both CI workflows | PASS |
-| QA | Both workflows complete successfully on the same exact source SHA above | PASS |
-| Owner sign-off | Review the register, acceptance evidence, screenshots and decisions; explicitly authorise closure | PENDING |
+| QA | Both workflows complete successfully on the original source and exact accepted baseline SHA | PASS |
+| Owner sign-off | Formal closure requested by the owner in the project conversation on 30 November 2026; no independent manual review asserted | AUTHORISED |
 
 ## Closure checklist
 
@@ -35,8 +38,8 @@
 - [x] Expanded responsive and automated accessibility testing completed.
 - [x] Remaining identified Phase 1 integration recovery scenarios tested and corrected.
 - [x] Six guides reconciled.
-- [x] Final application source commit verified following all code and test changes (see exact SHA and run links above). The handover itself changes documentation only; its branch-head runs must also be checked.
-- [ ] Owner has reviewed and approved final acceptance report.
+- [x] Final application source and handover baseline commits verified following all code and test changes (see exact SHAs and run links above).
+- [x] Owner authorisation for formal Phase 1 closure recorded (manual visual review not asserted).
 
 ## Implementation history
 
@@ -47,7 +50,7 @@
 | 4dfd34d2 | Corrected public account-entry contrast |
 | af72a0ad | Independent restricted web/worker database logins, narrower column permissions, lock-only mutation rejection and negative tests |
 
-Earlier failed runs were addressed: the negative SQL query referenced an incorrect column, and the public home account link failed automated colour contrast. Neither failure is left unresolved in the accepted source. Superseded in-progress runs were cancelled by subsequent pushes; only the two successful runs on the source SHA above establish acceptance.
+Earlier failed runs were addressed: the negative SQL query referenced an incorrect column, and the public home account link failed automated colour contrast. Neither failure is left unresolved in the accepted source. Superseded in-progress runs were cancelled by subsequent pushes; the successful source and final baseline runs linked above establish acceptance.
 
 ## Scope, limitations and decisions
 
@@ -60,6 +63,8 @@ Earlier failed runs were addressed: the negative SQL query referenced an incorre
 
 ## Owner approval and handover
 
-Review this report and the traceability register, confirm the branch-head workflows, review the representative screenshots, and explicitly approve Phase 1 before beginning Phase 2. All future development remains isolated on the approved development branch unless the owner directs otherwise.
+Owner authorisation: **RECORDED — 30 November 2026** (request to formally close Phase 1 in the ProInspect App Rebuild project conversation). All ten closure checklist entries are satisfied on that basis. Representative screenshots remain available for optional review; no independent manual sign-off is claimed.
 
-Owner approval: **PENDING**.
+The immutable accepted baseline is `4dc6bbd06bc6502dde35f48629635a0e21cc994f`. Use it for reproduction, comparisons and any recovery planning; the moving `Sprint-V.3` branch contains this documentation-only closure record as a descendant. Do not reset, rewrite or replace the accepted baseline. A separate release/tag or new branch is not required. Future development agents should read [README.md](README.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) and the governing design, data, identity and integration guides before changing application code.
+
+**Phase 2 status: NOT COMMENCED.** Phase 1 is formally closed for development. Phase 2 is eligible to begin only under a separate owner instruction, preserving synthetic data, simulated services, automated verification and all production restrictions. Review any closure-record CI results before undertaking new code changes. If a new defect is identified, record it and address it through a controlled follow-up rather than rewriting this baseline.

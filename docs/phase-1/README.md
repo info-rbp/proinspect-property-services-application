@@ -2,6 +2,8 @@
 
 Sprint-V.3 starts at d27d08a3e8078aab131aa702fa94c8470a3c2bf0. Git ancestry and a zero tree diff establish that Sprint-V.2 (ec99f0b) is fully included. This branch is for isolated development. Its CI runs locally on GitHub runners with disposable data.
 
+**Phase 1 status: CLOSED — 30 November 2026.** Accepted development baseline: [`4dc6bbd06bc6502dde35f48629635a0e21cc994f`](https://github.com/info-rbp/proinspect-property-services-application/commit/4dc6bbd06bc6502dde35f48629635a0e21cc994f). Both [foundation](https://github.com/info-rbp/proinspect-property-services-application/actions/runs/46368711038) and [unified regression](https://github.com/info-rbp/proinspect-property-services-application/actions/runs/46368711406) workflows passed against that exact commit. Owner closure authorisation and scope limitations are recorded in [ACCEPTANCE.md](ACCEPTANCE.md). The baseline is the immutable SHA, not the moving branch name. Phase 2 has not commenced; await separate authorisation. All development and production restrictions remain in force.
+
 ## Implementation and verification register
 
 | Task | Starting point and implementation target | Acceptance evidence |
