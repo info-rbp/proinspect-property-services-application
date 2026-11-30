@@ -24,6 +24,11 @@ export async function installRoleContract(db,web,worker) {
   await grant(w,'INSERT',['foundation.ticket_controls','foundation.routing_rules','foundation.ticket_views','foundation.ticket_links','foundation.response_templates','foundation.ticket_events']);
   await grant(w,'UPDATE (assignee,first_response_at,followup_at)',['foundation.ticket_controls']);
   await grant(w,'DELETE',['foundation.ticket_views']);
+  await grant(w,'SELECT',['foundation.quotation_revisions','foundation.outcome_reports','foundation.notice_withdrawals','foundation.enquiries','foundation.enquiry_events','foundation.customers','foundation.portfolios','foundation.portfolio_properties','foundation.property_parties','foundation.assets','foundation.occupancies','foundation.enrolments','foundation.obligations','foundation.allocation_refs']);
+  await grant(w,'INSERT',['foundation.quotation_revisions','foundation.outcome_reports','foundation.notice_withdrawals','foundation.enquiries','foundation.enquiry_events']);
+  await grant(w,'UPDATE (assignee,status,application_id,revision,updated_at)',['foundation.enquiries']);
+  // Existing notice record can be locked, but never changed.
+  await grant(w,'UPDATE (id)',['portal.notices']);
   // Grant only mutable columns used by the existing HTTP handlers.
   for(const [table,columns] of Object.entries({
     'portal.accounts':'label,verified_email,enabled',
@@ -50,7 +55,7 @@ export async function installRoleContract(db,web,worker) {
   // Rehearse lock-only grants with an invoker trigger that denies actual UPDATE statements.
   await db.query(`CREATE FUNCTION foundation.p1_lock_only() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN IF current_user=TG_ARGV[0] THEN RAISE EXCEPTION 'Lock-only lookup relation' USING ERRCODE='42501'; END IF; RETURN NULL; END; $$`);
-  for(const [table,column] of [['foundation.access_scopes','id'],['portal.tenancies','id'],['portal.quote_catalogue','id'],['portal.stripe_invoice_bindings','local_id']]){
+  for(const [table,column] of [['portal.notices','id'],['foundation.access_scopes','id'],['portal.tenancies','id'],['portal.quote_catalogue','id'],['portal.stripe_invoice_bindings','local_id']]){
     await grant(w,'UPDATE ('+column+')',[table]);
     await db.query("CREATE TRIGGER p1_lock_only BEFORE UPDATE ON "+table+" FOR EACH STATEMENT EXECUTE FUNCTION foundation.p1_lock_only('"+web+"')");
   }

@@ -1,4 +1,6 @@
 import { propertyTenancies } from './invitations.mjs';
+import { noticePanel } from './admin-lifecycle.mjs';
+import { propertyRelationships } from './admin-records.mjs';
 import { rows, one, missing } from './db.mjs';
 import { tickets, propertiesFor, approvals } from './access.mjs';
 import {
@@ -95,7 +97,7 @@ export async function registerPage(db, ctx, url, module, id) {
       return shell(
         ctx,
         'Properties',
-        create + panel('Property register', propertyList(role, homes)),
+        create + (ctx.phase2&&role==='admin'?link('/admin/customers','Customer and organisation register'):'') + panel('Property register', propertyList(role, homes)),
       );
     }
     const h = homes.find((x) => x.id === id) ?? missing(),
@@ -134,7 +136,7 @@ export async function registerPage(db, ctx, url, module, id) {
         (role === 'client' && h.can_manage
           ? href('/new-service?property=' + id, 'Request a service')
           : '') +
-        notice +
+        notice + (ctx.phase2&&role==='admin'?await noticePanel(db,ctx,h)+await propertyRelationships(db,ctx,h):'') +
         panel('Requests and services', ticketList(role, list)) +
         panel('Appointments', visitsList(role, visits)) +
         panel('Issued documents', docsList(role, docs)) +
@@ -196,8 +198,8 @@ export async function registerPage(db, ctx, url, module, id) {
               rowsView(
                 await rows(
                   db,
-                  `SELECT n.title,n.body,p.label FROM portal.notices n JOIN portal.tenancy_members m ON m.tenancy_id=n.tenancy_id AND m.account_id=$1 AND m.active
-        JOIN portal.tenancies t ON t.id=n.tenancy_id JOIN portal.properties p ON p.id=t.property_id WHERE (t.starts IS NULL OR n.issued_at::date>=t.starts) AND (t.ends IS NULL OR n.issued_at::date<=t.ends) AND (t.starts IS NULL OR t.starts<=CURRENT_DATE) ORDER BY n.issued_at DESC`,
+                  `SELECT n.title,${ctx.phase2?"CASE WHEN w.notice_id IS NULL THEN n.body ELSE 'This notice has been withdrawn.' END AS body":"n.body"},p.label FROM portal.notices n JOIN portal.tenancy_members m ON m.tenancy_id=n.tenancy_id AND m.account_id=$1 AND m.active
+        JOIN portal.tenancies t ON t.id=n.tenancy_id JOIN portal.properties p ON p.id=t.property_id ${ctx.phase2?'LEFT JOIN foundation.notice_withdrawals w ON w.notice_id=n.id':''} WHERE (t.starts IS NULL OR n.issued_at::date>=t.starts) AND (t.ends IS NULL OR n.issued_at::date<=t.ends) AND (t.starts IS NULL OR t.starts<=CURRENT_DATE) ORDER BY n.issued_at DESC`,
                   [user.id],
                 ),
                 'No property notices have been issued.',

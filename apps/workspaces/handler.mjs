@@ -43,6 +43,9 @@ import { proposalDetails, proposalView } from './proposals.mjs';
 import { requestView } from './request-view.mjs';
 import { adminToday, adminInbox, adminConfiguration, changeAdminOperations, ticketOperationsPanel, changeTicketOperations, routeNewRequest, recordStaffResponse } from './admin-operations.mjs';
 
+import { changeNotice } from './admin-lifecycle.mjs';
+import { enquiriesPage, changeEnquiry, customersPage } from './admin-records.mjs';
+
 const routes =
   /^\/(?:account|signin|signout|auth|onboarding|client|tenant|admin|workspace-assets)(?:\/|$)/;
 export const isWorkspacePath = (path) => routes.test(path) || path === '/api/stripe/webhook';
@@ -332,6 +335,8 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
           if (parts.length === 1) return html(await adminToday(db,ctx));
           if (parts.length === 2 && module === 'requests') return html(await adminInbox(db,ctx,url));
           if (parts.length === 2 && module === 'operations') return html(await adminConfiguration(db,ctx));
+          if (module==='enquiries' && (parts.length===2||(parts.length===3&&uuid(id)))) return html(await enquiriesPage(db,ctx,url,id));
+          if (module==='customers' && (parts.length===2||(parts.length===3&&uuid(id)))) return html(await customersPage(db,ctx,url,id));
         }
         if (root === 'account' && parts.length === 1)
           return html(
@@ -497,6 +502,8 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
           }
           if(root==='admin' && module==='access' && parts.length===3) return changeAccess(tx,u,id,data);
           if(ctx.phase2 && root==='admin' && module==='operations' && parts.length===3) return changeAdminOperations(tx,u,id,data);
+          if(ctx.phase2 && root==='admin' && module==='enquiries' && (parts.length===3&&id==='new'||parts.length===4&&uuid(id))) return changeEnquiry(tx,u,id,action??id,data);
+          if(ctx.phase2 && root==='admin' && module==='properties' && uuid(id) && action==='notice-change' && parts.length===4) return changeNotice(tx,u,id,data);
           if(ctx.phase2 && root==='admin' && module==='requests' && uuid(id) && parts.length===4 && action.startsWith('ops-')) return changeTicketOperations(tx,u,id,action.slice(4),data);
           if(root==='onboarding' && module==='invitation' && parts.length===2) return await redeemStaff(tx,u,data.get('code')) ? '/admin' : redeem(tx,u,data);
           if (root === 'onboarding' && module === 'applications' && !id) {
@@ -531,7 +538,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
           if (module === 'requests' && uuid(id) && parts.length === 4) {
             if (upload) await attach(tx, u, root, id, data, storage);
             else {
-              await changeRequest(tx, u, root, id, action, data);
+              await changeRequest(tx, u, root, id, action, data,{phase2:ctx.phase2});
               if(ctx.phase2 && root==='admin' && action==='reply') await recordStaffResponse(tx,u,id,data.get('audience'));
             }
             return base + '/requests/' + id;

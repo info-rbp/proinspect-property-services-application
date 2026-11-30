@@ -133,6 +133,7 @@ export function shell(ctx, title, body, { script, style, heading = true } = {}) 
     links.push(['applications', 'Onboarding assessments']);
   if(role==='admin' && ctx.accessAdmin) links.push(['access','Account access']);
   if(role==='admin' && ctx.accessAdmin && ctx.phase2) links.push(['operations','Operational configuration']);
+  if(role==='admin' && ctx.phase2 && (intake?.can_assess||intake?.can_approve||intake?.can_register)) links.push(['enquiries','Prospective enquiries']);
   const sidebar = links.length
     ? '<aside class="sidebar"><nav aria-label="' +
       esc(names[role]) +

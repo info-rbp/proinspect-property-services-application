@@ -1,4 +1,5 @@
 import { priorities, teams, transitions } from '../tenant-portal/domain.mjs';
+import { reportRequired } from './admin-lifecycle.mjs';
 import {
   esc,
   money,
@@ -80,6 +81,7 @@ export function requestView(ctx, r, data, evidenceEnabled, operationalPanel = ''
         : ''),
   );
   if (manageable) {
+    if(ctx.phase2 && reportRequired(r))body+=panel('Outcome report required','<p>An issued outcome report is required before this request can be resolved or closed.</p>');
     body += panel(
       'Ticket management',
       f(
@@ -163,6 +165,7 @@ export function requestView(ctx, r, data, evidenceEnabled, operationalPanel = ''
         'Record decision',
         { approval: a.id },
       );
+    if(ctx.phase2 && manageable && open && a.status==='Pending')quoteBody+=f('withdraw-quote',textField('reason','Withdrawal reason',{max:1000}),'Withdraw pending quotation',{approval:a.id});
     if (a.work_id) {
       quoteBody += '<p>Work order · ' + esc(a.work_status) + '</p>';
       const states = {
@@ -170,14 +173,16 @@ export function requestView(ctx, r, data, evidenceEnabled, operationalPanel = ''
         'In progress': ['Completed', 'Cancelled'],
       }[a.work_status];
       if (manageable && open && states)
-        quoteBody += f('work', select('status', 'Work order status', states), 'Update work order', {
+        quoteBody += f('work', select('status', 'Work order status', states)+(ctx.phase2?textField('reason','Reason (required for cancellation)',{required:false,max:1000}):''), 'Update work order', {
           work: a.work_id,
         });
     }
     quoteBody += '</article>';
   }
   const approvers = data.clients.filter((p) => p.can_approve && p.id !== user.id);
-  if (manageable && open && approvers.length)
+  const revisable=data.decisions.filter(a=>['Declined','Withdrawn'].includes(a.status)||a.work_status==='Cancelled');
+  const blocked=data.decisions.some(a=>a.status==='Pending'||['Ready','In progress'].includes(a.work_status));
+  if (manageable && open && approvers.length && (!ctx.phase2 || (!blocked && (!data.decisions.length||revisable.length))))
     quoteBody +=
       '<details><summary>Issue a quotation</summary>' +
       f(
@@ -188,7 +193,7 @@ export function requestView(ctx, r, data, evidenceEnabled, operationalPanel = ''
           approvers.map((p) => [p.id, p.label]),
         ) +
           textField('description', 'Scope of work', { type: 'textarea', max: 2000 }) +
-          textField('amount', 'Quotation amount (AUD)', { max: 12 }),
+          textField('amount', 'Quotation amount (AUD)', { max: 12 })+(ctx.phase2&&data.decisions.length?select('previous','Previous quotation',revisable.map(a=>[a.id,a.description]))+textField('reason','Revision reason',{max:1000}):''),
         'Issue quotation',
       ) +
       '</details>';
@@ -231,12 +236,12 @@ export function requestView(ctx, r, data, evidenceEnabled, operationalPanel = ''
         textField('title', 'Appointment title') +
           textField('starts', 'Starts (Perth time)', { type: 'datetime-local' }) +
           textField('ends', 'Ends (Perth time)', { type: 'datetime-local' }) +
-          textField('details', 'Access instructions', { required: false, max: 500 }),
+          textField('details', 'Access instructions', { required: false, max: 500 })+(ctx.phase2&&data.visits.some(v=>v.active)?textField('reason','Rescheduling reason',{max:1000}):''),
         'Confirm appointment',
       ) +
       '</details>';
     if (data.visits.some((v) => v.active))
-      visits += f('cancel-visit', '', 'Cancel confirmed appointment');
+      visits += f('cancel-visit', ctx.phase2?textField('reason','Cancellation reason',{max:1000}):'', 'Cancel confirmed appointment');
   }
   body += '<div id="appointments">' + panel('Appointments', visits) + '</div>';
   if (data.files.length || (evidenceEnabled && open && writable))
@@ -272,7 +277,7 @@ export function requestView(ctx, r, data, evidenceEnabled, operationalPanel = ''
         'document',
         select('recipient', 'Recipient', recipients) +
           textField('title', 'Document title') +
-          textField('contents', 'Document text', { type: 'textarea', max: 12000 }),
+          textField('contents', 'Document text', { type: 'textarea', max: 12000 })+(ctx.phase2?select('outcome','Document classification',[['no','General document'],['yes','Outcome report']]):''),
         'Issue document',
       ),
     );

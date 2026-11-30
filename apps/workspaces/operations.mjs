@@ -11,6 +11,7 @@ import {
 import { SERVICE_INTERESTS } from '../onboarding/public/workflows.mjs';
 import { ticket, propertiesFor, approvals } from './access.mjs';
 import { rows, one, fail, missing, uuid, audit } from './db.mjs';
+import { checkClosure, quotationContext, withdrawQuote, lifecycleEvent } from './admin-lifecycle.mjs';
 
 const open = (record) => !['Resolved', 'Closed'].includes(record.status);
 const checkRevision = (form, record) => {
@@ -138,7 +139,7 @@ export async function detail(db, user, role, r) {
   ]);
   return { messages, files, visits, decisions, clients };
 }
-export async function changeRequest(db, user, role, id, action, form) {
+export async function changeRequest(db, user, role, id, action, form, {phase2=false}={}) {
   const r = await ticket(db, user, role, id, true);
   if (
     (role === 'tenant' && !r.tenancy_active) ||
@@ -177,6 +178,7 @@ export async function changeRequest(db, user, role, id, action, form) {
       const status = choice(form.get('status'), [r.status, ...transitions[r.status]], 'status');
       const team = choice(form.get('team'), teams, 'team'),
         priority = choice(form.get('priority'), priorities, 'priority');
+      if(phase2 && status!==r.status && ['Resolved','Closed'].includes(status)) await checkClosure(db,r);
       await db.query(
         'UPDATE portal.requests SET resolution_feedback=CASE WHEN status<>$2 THEN NULL ELSE resolution_feedback END,status=$2,team=$3,priority=$4 WHERE id=$1',
         [id, status, team, priority],
@@ -212,6 +214,9 @@ export async function changeRequest(db, user, role, id, action, form) {
       await notifyStaff(db, r, decision === 'Reopen' ? 'request_reopened' : 'resolution_confirmed');
       break;
     }
+    case 'withdraw-quote': {
+      if(!phase2)missing();staff();if(!open(r))missing();await withdrawQuote(db,user,r,form);break;
+    }
     case 'quote': {
       staff();
       if (!open(r) || r.sensitive) missing();
@@ -221,10 +226,12 @@ export async function changeRequest(db, user, role, id, action, form) {
         );
       if (!recipient || recipient.id === user.id)
         fail(400, 'Choose a separate client with sufficient delegated authority.');
-      await db.query(
-        'INSERT INTO portal.approvals(request_id,property_id,issued_by,recipient,description,amount_cents) VALUES($1,$2,$3,$4,$5,$6)',
+      const revision = phase2 ? await quotationContext(db,r,form) : null;
+      const issued = await one(db,
+        'INSERT INTO portal.approvals(request_id,property_id,issued_by,recipient,description,amount_cents) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',
         [id, r.property_id, user.id, recipient.id, note('description'), cents],
       );
+      if(revision){await db.query('INSERT INTO foundation.quotation_revisions(approval_id,previous_id,author,reason) VALUES($1,$2,$3,$4)',[issued.id,revision.previous,user.id,revision.reason]);await lifecycleEvent(db,user,id,'quotation_revised',{previous:revision.previous,approval:issued.id});}
       await notify(db, id, 'action_required', recipient.id);
       break;
     }
@@ -264,6 +271,12 @@ export async function changeRequest(db, user, role, id, action, form) {
         'In progress': ['Completed', 'Cancelled'],
       };
       const next = choice(form.get('status'), states[a.work_status] ?? [], 'work order status');
+      if(phase2 && next==='Cancelled'){
+        const reason=note('reason',1000);
+        await db.query('UPDATE portal.appointments SET active=false,updated=now() WHERE request_id=$1 AND active AND ends>now()',[id]);
+        await lifecycleEvent(db,user,id,'work_cancelled',{work:a.work_id,reason});
+        await notify(db,id,'status_changed',r.owner_id);if(a.recipient!==r.owner_id)await notify(db,id,'status_changed',a.recipient);
+      }
       await db.query('UPDATE portal.work_orders SET status=$2 WHERE id=$1', [a.work_id, next]);
       break;
     }
@@ -287,6 +300,7 @@ export async function changeRequest(db, user, role, id, action, form) {
         [r.property_id, id, start, end],
       );
       if (conflict) fail(409, 'Another appointment overlaps at this property.');
+      if(phase2 && await one(db,'SELECT id FROM portal.appointments WHERE request_id=$1 AND active',[id]))await lifecycleEvent(db,user,id,'appointment_rescheduled',{reason:note('reason',1000)});
       await db.query('UPDATE portal.appointments SET active=false WHERE request_id=$1 AND active', [
         id,
       ]);
@@ -305,6 +319,7 @@ export async function changeRequest(db, user, role, id, action, form) {
     }
     case 'cancel-visit':
       if (role !== 'admin' || !r.can_schedule) missing();
+      if(phase2)await lifecycleEvent(db,user,id,'appointment_cancelled',{reason:note('reason',1000)});
       if (
         !(
           await db.query(
@@ -348,10 +363,11 @@ export async function changeRequest(db, user, role, id, action, form) {
         !(await eligibleClients(db, r)).some((c) => c.id === recipient)
       )
         missing();
-      await db.query(
-        'INSERT INTO portal.documents(request_id,title,body,issued_by,recipient) VALUES($1,$2,$3,$4,$5)',
+      const issued = await one(db,
+        'INSERT INTO portal.documents(request_id,title,body,issued_by,recipient) VALUES($1,$2,$3,$4,$5) RETURNING id',
         [id, note('title', 150), note('contents', 12000), user.id, recipient],
       );
+      if(phase2 && form.get('outcome')==='yes'){await db.query('INSERT INTO foundation.outcome_reports(document_id,request_id,recorded_by) VALUES($1,$2,$3)',[issued.id,id,user.id]);await lifecycleEvent(db,user,id,'outcome_report_issued',{document:issued.id});}
       await notify(db, id, 'document_issued', recipient);
       break;
     }
