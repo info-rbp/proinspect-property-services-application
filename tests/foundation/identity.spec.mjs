@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {settings} from '../../scripts/development/environment.mjs';
 import {withDatabase} from '../../scripts/development/database.mjs';
 import {authenticator} from '../../scripts/development/provider.mjs';
-import {profiles,staffProfiles} from '../../scripts/development/seed.mjs';
+import {profiles,staffProfiles,sampleId} from '../../scripts/development/seed.mjs';
 
 async function login(page,email,mode='signin',staff=false) {
  await page.goto('/signin');await page.getByRole('link',{name:'Continue to sign in'}).click();
@@ -42,4 +42,37 @@ test('registration verifies an isolated mailbox and recovery revokes the older s
   await login(p,email,'register');await expect(p).toHaveURL(/\/account$/);expect((await p.goto('/admin/access')).status()).toBe(404);
   await login(q,email,'recover');await expect(q).toHaveURL(/\/account$/);await p.goto('/account');await expect(p).toHaveURL(/\/signin\?/);
  } finally{await a.close();await b.close();}
+});
+
+const matrices=[
+ {name:'public',routes:['/','/residential','/contact']},
+ {name:'prospect',routes:['/onboarding','/onboarding/residential','/onboarding/applications','/onboarding/invitation']},
+ {name:'tenant',routes:['/tenant','/tenant/new','/tenant/tenancies','/tenant/documents','/tenant/help','/tenant/requests/'+sampleId('request')]},
+ {name:'owner',routes:['/client','/client/properties','/client/properties/'+sampleId('courtyard'),'/client/services','/client/requests','/client/tenancies','/client/documents','/client/approvals']},
+ {name:'operations',routes:['/admin','/admin/requests','/admin/properties','/admin/properties/'+sampleId('courtyard'),'/admin/schedule','/admin/approvals','/admin/documents','/admin/requests/'+sampleId('request')]},
+ {name:'administrator',routes:['/admin/access']},
+ {name:'assessor',routes:['/admin/applications']}
+];
+for(const group of matrices)test('responsive accessible page families: '+group.name,async({browser},info)=>{
+ test.setTimeout(180000);
+ const context=await browser.newContext({baseURL:'http://127.0.0.1:5193'});
+ try{
+  const page=await context.newPage();
+  if(group.name!=='public')await login(page,group.name+'@example.test','signin',staffProfiles.includes(group.name));
+  for(const route of group.routes){
+   const res=await page.goto(route);expect(res?.status(),route).toBe(200);
+   await expect(page.locator('main').first()).toBeVisible();
+   for(const width of [390,768,1280]){
+    await page.setViewportSize({width,height:900});
+    await page.evaluate(()=>document.fonts.ready);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' @ '+width).toBe(true);
+    if(width!==768){
+     const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+     expect(result.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),route+' @ '+width).toEqual([]);
+     const filename=(route.replaceAll('/','_')||'home')+'-'+width+'.png';
+     await page.screenshot({path:info.outputPath(filename),fullPage:true,animations:'disabled'});
+    }
+   }
+  }
+ }finally{await context.close();}
 });

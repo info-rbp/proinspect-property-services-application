@@ -9,7 +9,7 @@ export function jobRepository(pool, kinds) {
     transaction(pool, async (db) => {
       if (path.endsWith('/lease')) {
         await db.query(
-          "UPDATE portal.outbox SET state='dead_letter',lease=NULL WHERE state='leased' AND lease_until<=now() AND attempts>=10",
+          "UPDATE portal.outbox SET state='dead_letter',lease=NULL,lease_until=NULL WHERE state='leased' AND lease_until<=now() AND attempts>=10",
         );
         const job = await one(
           db,
@@ -28,7 +28,10 @@ export function jobRepository(pool, kinds) {
             "SELECT object_ref FROM portal.attachments WHERE id=$1 AND request_id=$2 AND state='quarantined'",
             [job.attachment_id, job.request_id],
           );
-          if (!file) throw Error('Quarantine reference unavailable');
+          if (!file) {
+            await db.query("UPDATE portal.outbox SET state='dead_letter',lease=NULL,lease_until=NULL,result=$2 WHERE id=$1",[job.id,{reason:'quarantine_reference_unavailable'}]);
+            return {jobs:[]};
+          }
           return {
             jobs: [{ ...item, evidence: file.object_ref, attachmentId: job.attachment_id }],
           };
@@ -52,7 +55,7 @@ export function jobRepository(pool, kinds) {
           workspace = scope?.role;
         }
         if (!user?.verified_email || (job.request_id && !workspace)) {
-          await db.query("UPDATE portal.outbox SET state='dead_letter',lease=NULL WHERE id=$1", [
+          await db.query("UPDATE portal.outbox SET state='dead_letter',lease=NULL,lease_until=NULL WHERE id=$1", [
             job.id,
           ]);
           return { jobs: [] };
@@ -77,6 +80,7 @@ export function jobRepository(pool, kinds) {
       );
       if (!j) throw Error('Job lease expired');
       if (path.endsWith('/retry')) {
+        if(typeof body.dead!=='boolean'||!Number.isInteger(body.retryAfterSeconds)||body.retryAfterSeconds<0||body.retryAfterSeconds>3600)throw Error('Invalid job retry');
         await db.query(
           "UPDATE portal.outbox SET state=$2,available_at=now()+$3*interval '1 second',lease=NULL,lease_until=NULL WHERE id=$1",
           [j.id, body.dead ? 'dead_letter' : 'pending', body.retryAfterSeconds],

@@ -35,10 +35,10 @@ jobs:
           pnpm foundation seed
           pnpm foundation init
           pnpm foundation reset
-      - name: Phase 1 database, import, identity and isolation tests
+      - name: Phase 1 populated upgrade, role, import, identity, integration and isolation tests
         run: pnpm test:foundation
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Development identity and workspace browser acceptance
+      - name: Development identity, responsive and accessible page acceptance
         run: pnpm test:foundation:browser
       - name: Check exact release identity
         run: |
