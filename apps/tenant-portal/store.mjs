@@ -4,7 +4,7 @@ import { PortalError, completed, transitions, choice, field, priorities, teams, 
 const now=()=>new Date().toISOString();
 const hash=s=>createHash("sha256").update(s).digest("hex");
 const secret=()=>randomBytes(32).toString("base64url");
-const equal=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
+const equal=(a,b)=>typeof a==="string"&&typeof b==="string"&&/^[A-Za-z0-9_-]{43}$/.test(a)&&/^[A-Za-z0-9_-]{43}$/.test(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const denied=()=>new PortalError(404,"Request or record not found.");
 const schema=String.raw
 `

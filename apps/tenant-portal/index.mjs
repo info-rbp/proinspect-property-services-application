@@ -6,6 +6,7 @@ import { makeHandler } from "./app.mjs";
 if(process.env.K_SERVICE||process.env.APP_ENV&&process.env.APP_ENV!=="local")throw new Error("The Tenant Portal development adapter is local-only. Approved production identity and data adapters are required.");
 const port=Number(process.env.TENANT_PORT??5175);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error("Invalid TENANT_PORT");
+process.umask(0o077);
 const dir=resolve(".tenant-local");mkdirSync(dir,{recursive:true,mode:0o700});
 const store=openStore(resolve(dir,"portal.sqlite"));store.seed();
 const args=process.argv.slice(2);

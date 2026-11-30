@@ -19,6 +19,8 @@ test("connected portal: real local sessions, tickets, security, files and persis
   const fields={csrf:a.csrf,nonce:"nonce-1",tenancy:"home-a",category:"Maintenance & repairs",subtype:"Plumbing",context:"Kitchen",preference:"Contact me first",subject:"Tap leaking <script>",description:"Sample issue",priority:"Routine"};
   assert.equal((await post("/requests",{...fields,tenancy:"home-b"},a.token)).status,404);
   assert.equal((await post("/requests",{...fields,csrf:"wrong"},a.token)).status,403);
+  assert.equal((await post("/requests",{...fields,csrf:"é".repeat(43)},a.token)).status,403);
+  assert.match(await (await get("/account",a.token)).text(),/Example tenant/);
   assert.equal((await post("/requests",fields,a.token,"https://wrong.example")).status,403);
   const created=await post("/requests",fields,a.token);assert.equal(created.status,303);const path=created.headers.get("location");
   assert.equal((await post("/requests",fields,a.token)).headers.get("location"),path);
@@ -39,6 +41,8 @@ test("connected portal: real local sessions, tickets, security, files and persis
   const uploaded=await handler(new Request(origin+path+"/attachments",{method:"POST",headers:{origin,cookie:"pi_session="+a.token},body:form}));assert.equal(uploaded.status,303);
   const aid=store.db.prepare("SELECT id FROM attachments").get().id,download=path+"/attachments/"+aid;
   assert.equal((await get(download,a.token)).status,404);
+  const invalid=new FormData();invalid.set("csrf",a.csrf);invalid.set("file",new File(["not a PDF"],"fake.pdf",{type:"application/pdf"}));
+  assert.equal((await handler(new Request(origin+path+"/attachments",{method:"POST",headers:{origin,cookie:"pi_session="+a.token},body:invalid}))).status,400);
   assert.equal((await post(download+"/review",{csrf:a.csrf,state:"released",reference:"fake"},a.token)).status,403);
   assert.equal((await post(download+"/review",{csrf:admin.csrf,state:"released",reference:"synthetic review"},admin.token)).status,303);
   assert.equal((await get(download,a.token)).status,200);assert.equal((await get(download,b.token)).status,404);

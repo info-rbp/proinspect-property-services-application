@@ -16,7 +16,8 @@
     "start": "pnpm --filter @proinspect/marketing start",
     "dev:tenant": "node apps/tenant-portal/index.mjs",
     "tenant:invite": "node apps/tenant-portal/index.mjs invite",
-    "test:tenant": "node --test tests/tenant-portal.test.mjs"
+    "test:tenant": "node --test tests/tenant-portal.test.mjs",
+    "test:tenant:browser": "playwright test --config playwright.tenant-portal.config.mjs"
   },
   "dependencies": {
     "jose": "6.2.18",

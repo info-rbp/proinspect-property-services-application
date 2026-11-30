@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { PortalError, requestInput, field } from "./domain.mjs";
-import { page,signin,listPage,newPage,detailPage,tenancyPage,documentsPage,helpPage } from "./ui.mjs";
+import { page,signin,listPage,newPage,detailPage,tenancyPage,documentsPage,helpPage,accountPage } from "./ui.mjs";
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"};
 const response=(body,status=200,extra={})=>new Response(body,{status,headers:{...headers,"Content-Type":"text/html; charset=utf-8",...extra}});
 const redirect=(location,extra={})=>response(null,303,{Location:location,...extra});
@@ -36,6 +36,7 @@ export function makeHandler(store,origin){
    if(!u){if(method==="POST")throw new PortalError(401,"Sign in to continue.");return p==="/signin"?response(signin()):redirect("/signin")}
    if(p==="/signin"&&method!=="POST")return redirect("/");
    if(method!=="POST"){
+    if(p==="/account")return response(accountPage(u));
     if(p==="/")return response(listPage(u,store.list(u),url,store.memberships(u)));
     if(p==="/new"&&u.role==="tenant")return response(newPage(u,store.memberships(u),url.searchParams.get("category")));
     if(p==="/tenancy"&&u.role==="tenant")return response(tenancyPage(u,store.memberships(u)));
@@ -44,7 +45,7 @@ export function makeHandler(store,origin){
     const doc=p.match(/^\/documents\/([^/]+)$/);if(doc){const d=store.document(u,doc[1]);return response(d.body,200,{"Content-Type":"text/plain; charset=utf-8","Content-Disposition":'attachment; filename="tenancy-information.txt"'})}
     const file=p.match(/^\/requests\/([^/]+)\/attachments\/([^/]+)$/);
     if(file){const a=store.download(u,file[1],file[2]);return response(a.bytes,200,{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="'+a.filename.replaceAll('"',"_")+'"'})}
-    const detail=p.match(/^\/requests\/([^/]+)$/);if(detail)return response(detailPage(u,store.details(u,detail[1])));
+    const detail=p.match(/^\/requests\/([^/]+)$/);if(detail)return response(detailPage(u,store.details(u,detail[1]),"",u.role==="admin"?store.list(u):[]));
    }else{
     if(p==="/requests"){
      const id=store.create(u,field(form.get("tenancy"),"Property",80),requestInput(form));return redirect("/requests/"+id)
