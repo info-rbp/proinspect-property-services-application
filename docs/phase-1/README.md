@@ -35,3 +35,5 @@ The six original Word exports include historical chat and prototypes. Their sepa
 - [Configuration](CONFIGURATION.md)
 - [Unified application design](../UNIFIED_APPLICATION_DESIGN_GUIDE.md)
 - [Acceptance and handover](ACCEPTANCE.md)
+
+- [Six-guide requirements traceability](REQUIREMENTS_TRACEABILITY.md)

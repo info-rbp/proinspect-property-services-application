@@ -8,6 +8,8 @@ import {installRoleContract} from '../../scripts/development/role-contract.mjs';
 import {propertiesFor,rolesFor,tickets} from '../../apps/workspaces/access.mjs';
 import {jobRepository} from '../../apps/workspaces/jobs.mjs';
 import {changeAccess} from '../../apps/workspaces/account-access.mjs';
+import {createWorkspaceHandler} from '../../apps/workspaces/handler.mjs';
+import {secret,digest} from '../../apps/workspaces/db.mjs';
 const one=async(db,q,p=[])=>(await db.query(q,p)).rows[0];
 const denied=err=>err.code==='42501';
 const sql=async(db,name)=>db.query(await readFile(root+'database/postgresql/'+name,'utf8'));
@@ -82,7 +84,23 @@ test('populated V2 upgrade, concurrency, and separate runtime and worker privile
    await changeAccess(client,scoped,'property',new URLSearchParams({confirm:'yes',target:ids.stranger,property:ids.home,profile:'delegate'}));
    await client.query('ROLLBACK');
   }finally{client.release();}
-  for(const q of ['CREATE TABLE portal.illegal(id int)','ALTER TABLE portal.accounts ADD COLUMN illegal int','TRUNCATE portal.audit','DELETE FROM portal.audit','UPDATE foundation.access_administrators SET global_authority=true','INSERT INTO foundation.access_scopes(administrator,property_id) SELECT account_id,property_id FROM foundation.access_administrators CROSS JOIN portal.properties','UPDATE portal.agreement_versions SET terms=\'bad\'','DELETE FROM onboarding.submission_snapshots'])await assert.rejects(webDb.query(q),denied);
+  for(const q of ['CREATE TABLE portal.illegal(id int)','ALTER TABLE portal.accounts ADD COLUMN illegal int','TRUNCATE portal.audit','DELETE FROM portal.audit','UPDATE foundation.access_administrators SET global_authority=true','INSERT INTO foundation.access_scopes(administrator,property_id) SELECT a.account_id,p.id FROM foundation.access_administrators a CROSS JOIN portal.properties p','UPDATE portal.agreement_versions SET terms=\'bad\'','DELETE FROM onboarding.submission_snapshots'])await assert.rejects(webDb.query(q),denied);
+  // Verify actual unified HTTP handlers using a role-constrained pool, not just permission metadata.
+  const origin='http://127.0.0.1:5190';
+  const handler=createWorkspaceHandler({APP_ENV:'local'},origin,{db:webDb});
+  async function requestAs(who,roleMfa,path){
+   const token=secret();
+   await db.query("INSERT INTO portal.sessions VALUES($1,$2,$3,$4,now()+interval '1 hour')",[digest(token),ids[who],secret(),roleMfa]);
+   const response=await handler.handle(new Request(origin+path,{headers:{cookie:'pi_workspace='+token}}));
+   await response.text();return response.status;
+  }
+  for(const [who,mfa,path,status] of [
+   ['owner',false,'/client',200],['owner',false,'/client/properties/'+ids.home,200],
+   ['owner',false,'/client/properties/'+ids.other,404],['owner',false,'/client/approvals',200],
+   ['tenant',false,'/tenant',200],['tenant',false,'/tenant/requests/'+ids.request,200],
+   ['stranger',false,'/tenant/requests/'+ids.request,404],['tenant',false,'/admin',404],
+   ['staff',true,'/admin',200],['staff',true,'/admin/access',200],['staff',false,'/admin',404]
+  ])assert.equal(await requestAs(who,mfa,path),status,who+' '+path);
   const repo=jobRepository(workerDb,['email','scan']);
   const leased=(await repo('/lease',{})).jobs[0];assert.equal(leased.id,ids.job);
   await repo('/complete',{id:leased.id,lease:leased.lease,result:{kind:'email',providerMessageId:'synthetic-rehearsal'}});

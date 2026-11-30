@@ -76,3 +76,30 @@ for(const group of matrices)test('responsive accessible page families: '+group.n
   }
  }finally{await context.close();}
 });
+
+test('onboarding wizard is responsive and preserves the synthetic draft',async({browser},info)=>{
+ test.setTimeout(120000);
+ const context=await browser.newContext({baseURL:'http://127.0.0.1:5193',viewport:{width:390,height:900}});
+ try{
+  const page=await context.newPage();await login(page,'owner@example.test');
+  await page.goto('/onboarding/residential');
+  await page.getByRole('button',{name:'Create draft'}).click();
+  await page.getByLabel('Relationship *',{exact:true}).selectOption('owner');
+  await page.getByRole('button',{name:'Continue'}).click();
+  await page.getByLabel('Engagement *',{exact:true}).selectOption('register');
+  await page.getByRole('button',{name:'Continue'}).click();
+  await page.getByLabel('Customer name *',{exact:true}).fill('Synthetic acceptance customer');
+  for(const width of [390,768,1280]){
+   await page.setViewportSize({width,height:900});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+   if(width!==768){
+    const a11y=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+    expect(a11y.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))).toEqual([]);
+    await page.screenshot({path:info.outputPath('onboarding-wizard-'+width+'.png'),fullPage:true,animations:'disabled'});
+   }
+  }
+  await page.getByRole('button',{name:'Save and exit'}).click();
+  await page.getByRole('link',{name:'Continue application'}).click();
+  await expect(page.getByLabel('Customer name *',{exact:true})).toHaveValue('Synthetic acceptance customer');
+ }finally{await context.close();}
+});

@@ -10,3 +10,5 @@ Commands (all after foundation init):
 - pnpm foundation scan-fixture SHA256 clean (or infected): explicitly register a synthetic verdict.
 - pnpm foundation invoice-fixture PATH and invoice-event PATH: load synthetic AUD invoice and signed event; requires explicit test invoice binding.
 Never use real files, customer emails or provider credentials. The development capture database is not a production service. Integration tests cover idempotency, evidence integrity, unavailable providers, retries, redrive and test invoice event replay. Hosted provider credentials, scheduling service and monitoring are excluded from Phase 1 activation.
+
+The final acceptance suite also simulates scanner, storage, calendar and notification outages, an infected verdict, concurrent leases, expiry/reclaim, stale completion and retry after worker interruption. A scan job lacking a current quarantine record is dead-lettered rather than poisoning the queue. Only an explicit synthetic redrive retries dead-letter jobs. Real calendar, notification, Stripe Checkout and disbursement workflows remain later-phase features.
