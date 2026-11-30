@@ -19,7 +19,7 @@ if(args[0]==="invite"){
   try{
    if(req.headers.host!==new URL(origin).host||!req.url?.startsWith("/")||req.url.startsWith("//")||req.url.includes("\\")){res.writeHead(400);res.end("Invalid request");return}
    const chunks=[];let n=0;
-   for await(const chunk of req.iterator({destroyOnReturn:false})){n+=chunk.length;if(n>10*1024*1024+65536){res.writeHead(413,{"Connection":"close"});res.end("Request too large");return}chunks.push(chunk)}
+   for await(const chunk of req.iterator({destroyOnReturn:false})){n+=chunk.length;if(n>30*1024*1024+65536){res.writeHead(413,{"Connection":"close"});res.end("Request too large");return}chunks.push(chunk)}
    const request=new Request(origin+req.url,{method:req.method,headers:req.headers,body:["GET","HEAD"].includes(req.method)?undefined:Buffer.concat(chunks)});
    const r=await handler(request);res.writeHead(r.status,Object.fromEntries(r.headers));res.end(req.method==="HEAD"?undefined:Buffer.from(await r.arrayBuffer()));
   }catch{if(!res.headersSent)res.writeHead(500,{"Cache-Control":"no-store"});res.end("Request failed")}
