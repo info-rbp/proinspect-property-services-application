@@ -11,7 +11,7 @@ concurrency:
 jobs:
   foundation:
     if: github.ref == 'refs/heads/Sprint-V.3'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -51,4 +51,4 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - if: always()
-        run: pnpm foundation stop
+        run: if test -f .development/instance.json; then pnpm foundation stop; fi
