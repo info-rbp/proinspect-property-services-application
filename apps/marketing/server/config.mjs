@@ -1,3 +1,4 @@
+import { validateIsolation } from '../../workspaces/isolation.mjs';
 import { isIP } from 'node:net';
 export function validateOrigin(value,{local=false,optional=false}={}){
  if(!value&&optional)return '';
@@ -7,6 +8,7 @@ export function validateOrigin(value,{local=false,optional=false}={}){
  return u.origin;
 }
 export function readConfig(input=process.env){
+ validateIsolation(input);
  const port=Number(input.PORT??8080);
  if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
  const appEnv=input.APP_ENV;

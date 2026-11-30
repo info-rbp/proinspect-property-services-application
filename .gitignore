@@ -31,3 +31,5 @@ gha-creds-*.json
 *.sqlite-journal
 # Synthetic local Tenant Portal database and uploads
 .tenant-local/
+
+.development/

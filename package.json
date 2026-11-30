@@ -29,7 +29,8 @@
     "test:admin-browser": "playwright test --config playwright.admin.config.mjs",
     "test:workspaces": "node --test tests/workspaces/*.test.mjs",
     "test:workspaces:browser": "playwright test --config playwright.workspaces.config.mjs",
-    "workspace:jobs": "node apps/workspaces/jobs.mjs"
+    "workspace:jobs": "node apps/workspaces/jobs.mjs",
+    "foundation": "node scripts/development/cli.mjs"
   },
   "dependencies": {
     "jose": "6.2.18",

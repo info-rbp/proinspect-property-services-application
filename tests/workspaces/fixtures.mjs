@@ -1,10 +1,10 @@
+import { localDatabase, validateIsolation } from '../../apps/workspaces/isolation.mjs';
 import { randomUUID } from 'node:crypto';
 import { connect, secret, digest, one } from '../../apps/workspaces/db.mjs';
 
 export async function fixtures() {
-  const url = new URL(process.env.WORKSPACE_TEST_DATABASE_URL);
-  if (!['127.0.0.1', 'localhost'].includes(url.hostname))
-    throw Error('Workspace acceptance requires a disposable loopback database.');
+  validateIsolation({...process.env,APP_ENV:'local'});
+  const url = localDatabase(process.env.WORKSPACE_TEST_DATABASE_URL);
   const db = connect(url.href),
     run = randomUUID();
   async function person(label, mfa = false) {

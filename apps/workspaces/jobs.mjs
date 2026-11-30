@@ -1,3 +1,4 @@
+import { validateIsolation } from './isolation.mjs';
 import { pathToFileURL } from 'node:url';
 import { connect, one, transaction } from './db.mjs';
 import { createJobProcessor } from '../tenant-portal/integrations.mjs';
@@ -110,6 +111,7 @@ export function jobRepository(pool, kinds) {
     });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  validateIsolation(process.env);
   const e = process.env,
     kinds = [
       ...(e.SCANNER_ORIGIN && e.EVIDENCE_BUCKET ? ['scan'] : []),

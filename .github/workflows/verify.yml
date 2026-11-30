@@ -1,7 +1,7 @@
 name: Node and Cloud Run container verification
 on:
   push:
-    branches: [main, migration/google-cloud-run, fix/production-v2-publication]
+    branches: [main, Sprint-V.3, migration/google-cloud-run, fix/production-v2-publication]
   pull_request:
   workflow_dispatch:
 permissions:

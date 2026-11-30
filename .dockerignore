@@ -20,3 +20,5 @@ gha-creds-*.json
 .tenant-local
 
 *.sqlite*
+
+.development/
