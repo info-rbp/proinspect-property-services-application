@@ -10,10 +10,13 @@
     "dev": "pnpm --filter @proinspect/marketing dev",
     "build": "pnpm --filter @proinspect/marketing build",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/public-marketing-v2.test.ts tests/node-runtime.test.mjs",
+    "test": "node --experimental-strip-types --test tests/public-marketing-v2.test.ts tests/node-runtime.test.mjs apps/admin/tests/admin.test.mjs",
     "test:marketing-v2": "playwright test --config playwright.marketing-v2.config.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build",
-    "start": "pnpm --filter @proinspect/marketing start"
+    "start": "pnpm --filter @proinspect/marketing start",
+    "dev:admin": "APP_ENV=local PORT=8082 node apps/admin/server/index.mjs",
+    "test:admin": "node --check apps/admin/public/app.mjs && node --test apps/admin/tests/*.test.mjs",
+    "test:admin-browser": "playwright test --config playwright.admin.config.mjs"
   },
   "dependencies": {
     "jose": "6.2.18",

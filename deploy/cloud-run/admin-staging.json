@@ -1,0 +1,15 @@
+{
+  "service": "proinspect-admin-staging",
+  "region": "australia-southeast1",
+  "appEnv": "staging",
+  "access": "private",
+  "cpu": "1",
+  "memory": "512Mi",
+  "minInstances": 0,
+  "maxInstances": 3,
+  "concurrency": 40,
+  "timeout": "60s",
+  "transactionsEnabled": false,
+  "adminPrivatePreview": true,
+  "indexingEnabled": false
+}

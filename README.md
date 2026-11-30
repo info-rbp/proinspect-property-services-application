@@ -26,3 +26,7 @@ The source design guide and import manifest preserve historical provenance, not 
 ## Production publication
 
 See [production sitemap acceptance](docs/PRODUCTION_V2_PUBLICATION.md). All top-level header items are flat links; descendants are listed within their parent pages. Contact Us uses the published business email until the signed enquiry gateway is safely configured.
+
+## Admin operations preview
+
+Standalone synthetic operations workspace: `pnpm dev:admin` (loopback port 8082), `pnpm test:admin`, `pnpm test:admin-browser`. See [ADM-001 design and integration contract](docs/ADMIN_PORTAL.md). No operational database, authentication, production activation or marketing deployment changes.

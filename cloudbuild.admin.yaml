@@ -1,0 +1,12 @@
+# Build only; no deployment.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '--platform', 'linux/amd64', '-f', 'apps/admin/Dockerfile', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/proinspect-admin:build-$BUILD_ID', '.']
+images:
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/proinspect-admin:build-$BUILD_ID'
+substitutions:
+  _REGION: australia-southeast1
+  _REPOSITORY: proinspect-admin
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 600s
