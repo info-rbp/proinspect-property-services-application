@@ -28,7 +28,8 @@ export async function installRoleContract(db,web,worker) {
   await grant(w,'INSERT',['foundation.quotation_revisions','foundation.outcome_reports','foundation.notice_withdrawals','foundation.enquiries','foundation.enquiry_events']);
   await grant(w,'UPDATE (assignee,status,application_id,revision,updated_at)',['foundation.enquiries']);
   await grant(w,'SELECT',['foundation.development_configuration','foundation.configuration_decisions','foundation.exception_reviews']);
-  await grant(w,'INSERT',['foundation.development_configuration','foundation.configuration_decisions','foundation.exception_reviews']);
+  await grant(w,'INSERT',['foundation.development_configuration','foundation.configuration_decisions','foundation.exception_reviews','foundation.delegation_decisions','portal.quote_catalogue']);
+  await grant(w,'SELECT',['foundation.delegation_decisions']);
   await grant(w,'UPDATE (state,attempts,available_at,lease,lease_until)',['portal.outbox']);
   // Existing notice record can be locked, but never changed.
   await grant(w,'UPDATE (id)',['portal.notices']);
@@ -40,7 +41,7 @@ export async function installRoleContract(db,web,worker) {
     'portal.intake_staff':'can_assess,can_approve',
     'portal.tenancy_members':'active',
     'portal.invitations':'revoked,consumed_by',
-    'portal.requests':'status,team,priority,shared_client,urgent_ack,resolution_feedback,revision,updated',
+    'portal.requests':'status,team,priority,shared_client,sensitive,urgent_ack,resolution_feedback,revision,updated',
     'portal.approvals':'status,decided_by,decided_at,decision_note',
     'portal.work_orders':'status',
     'portal.appointments':'active,response,response_note,updated',

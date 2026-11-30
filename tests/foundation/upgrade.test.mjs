@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
 import {readFile,readdir} from 'node:fs/promises';
 import pg from 'pg';
 import {settings,verifyInstance,root} from '../../scripts/development/environment.mjs';
@@ -118,7 +119,14 @@ test('populated V2 upgrade, concurrency, and separate runtime and worker privile
   for(const q of ['SELECT token_hash FROM portal.sessions','SELECT subject FROM portal.accounts','SELECT * FROM foundation.access_administrators','UPDATE portal.accounts SET enabled=false','UPDATE portal.attachments SET filename=\'changed\'','INSERT INTO portal.outbox(kind,event,recipient) SELECT \'email\',\'staff_reply\',id FROM portal.accounts LIMIT 1','DELETE FROM portal.outbox','CREATE TABLE portal.illegal(id int)'])await assert.rejects(workerDb.query(q),denied);
  }finally{
   await webDb?.end();await workerDb?.end();await db?.end();
-  if(created)await owner.query('DROP DATABASE "'+name+'" WITH (FORCE)');
+  // node-postgres pool.end may resolve while backend TCP termination is still in flight.
+  // Do not force-kill sessions: it can mask the original assertion with an uncaught socket error.
+  if(created){
+   for(let attempt=0;;attempt++){
+    try{await owner.query('DROP DATABASE "'+name+'"');break;}
+    catch(e){if(e.code!=='55006'||attempt>=10)throw e;await delay(100);}
+   }
+  }
   if(webCreated)await owner.query('DROP ROLE "'+web+'"');
   if(workerCreated)await owner.query('DROP ROLE "'+worker+'"');
   await owner.end();

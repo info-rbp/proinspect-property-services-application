@@ -10,6 +10,12 @@ import {migrate,withDatabase} from './database.mjs';
 import {enqueueOperationalReminders} from '../../apps/workspaces/admin-reminders.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 
+async function applyConfiguration(db){
+  // The caller has verified the disposable database marker. This never reads or writes hosted credentials.
+  const {rows}=await db.query("SELECT DISTINCT ON(c.key) c.key,c.payload FROM foundation.development_configuration c JOIN foundation.configuration_decisions d ON d.configuration_id=c.id AND d.decision='Published' WHERE c.kind='integration' ORDER BY c.key,c.version DESC");
+  for(const {key,payload} of rows)if(['email','scanner','storage','calendar','notification','stripe'].includes(key)&&typeof payload.enabled==='boolean')
+    await db.query('INSERT INTO dev_capture.health VALUES($1,$2) ON CONFLICT(provider) DO UPDATE SET available=excluded.available',[key,payload.enabled]);
+}
 async function main() {
   const cmd=process.argv[2];
   if(cmd==='stop') return stop();
@@ -45,10 +51,11 @@ async function main() {
       return;
     }
     if(cmd==='seed') return seed(db);
-    if(['jobs','watch-jobs','deliveries','health','redrive','provider','scan-fixture','invoice-event','invoice-fixture'].includes(cmd)){
+    if(['jobs','watch-jobs','apply-configuration','deliveries','health','redrive','provider','scan-fixture','invoice-event','invoice-fixture'].includes(cmd)){
       const adapters=await developmentAdapters(db,s),arg=process.argv[3],value=process.argv[4];
+      if(cmd==='apply-configuration')return applyConfiguration(db);
       if(cmd==='jobs'||cmd==='watch-jobs'){
-        do{await enqueueOperationalReminders(db);for(let i=0;i<25;i++)if(!(await adapters.run()).processed)break;if(cmd==='watch-jobs')await delay(30000);}while(cmd==='watch-jobs');return;
+        do{await applyConfiguration(db);await enqueueOperationalReminders(db);for(let i=0;i<25;i++)if(!(await adapters.run()).processed)break;if(cmd==='watch-jobs')await delay(30000);}while(cmd==='watch-jobs');return;
       }
       if(cmd==='redrive')return adapters.redrive(arg);
       if(cmd==='deliveries'){console.log(JSON.stringify((await db.query('SELECT key,provider,payload,result,received_at FROM dev_capture.deliveries ORDER BY received_at DESC LIMIT 100')).rows,null,2));return;}

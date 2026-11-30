@@ -6,7 +6,7 @@ import { publishedPolicy } from './admin-governance.mjs';
 export const lifecycleEvent=async(db,u,id,event,details={})=>{
  await db.query('INSERT INTO foundation.ticket_events(request_id,actor,event,details) VALUES($1,$2,$3,$4)',[id,u.id,event,JSON.stringify(details)]);
 };
-export const reportRequired = r => r.category==='Inspection' || (r.kind==='service' && /inspection|condition.report/i.test(r.subtype));
+export const reportRequired = r => (r.category==='Inspection' && ['Routine inspection','Entry condition report','Final inspection'].includes(r.subtype)) || (r.kind==='service' && /inspection|condition.report/i.test(r.subtype));
 export async function checkClosure(db,r){
  const a=await one(db,"SELECT count(*)::int AS n FROM portal.approvals a LEFT JOIN portal.work_orders w ON w.approval_id=a.id WHERE a.request_id=$1 AND (a.status='Pending' OR w.status IN ('Ready','In progress'))",[r.id]);
  if(a.n)fail(409,'Resolve outstanding quotations and work orders before closing this request.');
@@ -53,7 +53,7 @@ export async function changeNotice(db,u,property,f){
  const reason=field(f.get('reason'),'Reason',1000);
  let replacement=null;
  if(f.get('mode')==='Reissue'){
-  if(!await one(db,'SELECT id FROM portal.tenancies WHERE id=$1 AND active AND (ends IS NULL OR ends>=CURRENT_DATE) FOR SHARE',[n.tenancy_id]))fail(409,'This tenancy is not current.');
+  if(!await one(db,'SELECT id FROM portal.tenancies WHERE id=$1 AND active AND (starts IS NULL OR starts<=CURRENT_DATE) AND (ends IS NULL OR ends>=CURRENT_DATE) FOR SHARE',[n.tenancy_id]))fail(409,'This tenancy is not current.');
   replacement=await one(db,'INSERT INTO portal.notices(tenancy_id,issued_by,title,body) VALUES($1,$2,$3,$4) RETURNING id',[n.tenancy_id,u.id,field(f.get('title'),'Replacement title',150),field(f.get('body'),'Replacement notice',2000)]);
  }else if(f.get('mode')!=='Withdraw')fail(400,'Choose a valid notice action.');
  await db.query('INSERT INTO foundation.notice_withdrawals(notice_id,actor,reason,replacement_id) VALUES($1,$2,$3,$4)',[n.id,u.id,reason,replacement?.id??null]);

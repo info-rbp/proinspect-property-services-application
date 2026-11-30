@@ -273,6 +273,7 @@ export async function changeRequest(db, user, role, id, action, form, {phase2=fa
       const next = choice(form.get('status'), states[a.work_status] ?? [], 'work order status');
       if(phase2 && next==='Cancelled'){
         const reason=note('reason',1000);
+        if(!r.can_schedule&&await one(db,'SELECT id FROM portal.appointments WHERE request_id=$1 AND active AND ends>now()',[id]))fail(409,'A scheduling-authorised staff member must cancel the appointment first.');
         await db.query('UPDATE portal.appointments SET active=false,updated=now() WHERE request_id=$1 AND active AND ends>now()',[id]);
         await lifecycleEvent(db,user,id,'work_cancelled',{work:a.work_id,reason});
         await notify(db,id,'status_changed',r.owner_id);if(a.recipient!==r.owner_id)await notify(db,id,'status_changed',a.recipient);

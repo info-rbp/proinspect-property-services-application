@@ -97,6 +97,7 @@ export async function changeAccess(db,u,action,data,{phase2=false}={}) {
   const reason=String(data.get('reason')??'').trim();if(!reason||reason.length>150)fail(400,'Record the verified delegation reference.');
   const changed=await db.query("UPDATE portal.property_access SET can_approve=$3,approval_limit_cents=$4 WHERE account_id=$1 AND property_id=$2 AND role='client'",[target,property,permission==='Grant',permission==='Grant'?Number(raw):0]);
   if(!changed.rowCount)missing();
+  await db.query('INSERT INTO foundation.delegation_decisions(actor,target,property_id,authority,limit_cents,evidence) VALUES($1,$2,$3,$4,$5,$6)',[u.id,target,property,permission,permission==='Grant'?Number(raw):0,reason]);
   await audit(db,u.id,'client_delegation_'+permission.toLowerCase(),property);
  } else if(action==='property') {
   await requireScope(db,u,'property',property);

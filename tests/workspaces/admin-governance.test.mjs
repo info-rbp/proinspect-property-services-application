@@ -18,6 +18,17 @@ test('independent configuration, scoped exception actions, audit export and idem
  await post('/admin/governance/decision',f.reviewer,{id:draft.id,decision:'Published',note:'Independent review'});
  assert.match(await(await call('/tenant/help',f.tenant)).text(),/Synthetic help/);
  assert.equal((await call('/admin/governance',f.limited)).status,404);
+ const terms='phase2-'+randomUUID();await f.db.query("INSERT INTO portal.agreement_versions VALUES($1,'Synthetic terms','Development only')",[terms]);
+ const code='test-'+randomUUID();
+ await post('/admin/governance/draft',f.staff,{kind:'catalogue',key:code,title:'Synthetic service',sector:'residential',ex:'100',gst:'10',terms});
+ const catalog=await one(f.db,'SELECT id FROM foundation.development_configuration WHERE key=$1',[code]);
+ await post('/admin/governance/decision',f.reviewer,{id:catalog.id,decision:'Published',note:'Review illustrative catalogue'});
+ const staged=await one(f.db,'SELECT active,unit_ex_gst_cents FROM portal.quote_catalogue WHERE service_code=$1',[code]);
+ assert.equal(staged.active,false);assert.equal(staged.unit_ex_gst_cents,100);
+ await f.db.query('INSERT INTO foundation.access_scopes(administrator,property_id) VALUES($1,$2)',[f.staff.id,f.property]);
+ await post('/admin/access/delegation',f.staff,{target:f.client.id,property:f.property,permission:'Grant',limit:'12000',reason:'Synthetic authority',confirm:'yes'});
+ assert.equal(Number((await one(f.db,"SELECT approval_limit_cents FROM portal.property_access WHERE account_id=$1 AND property_id=$2 AND role='client'",[f.client.id,f.property])).approval_limit_cents),12000);
+ assert.ok(await one(f.db,'SELECT id FROM foundation.delegation_decisions WHERE target=$1',[f.client.id]));
  const path=await post('/tenant/requests',f.tenant,{tenancy:f.tenancy,category:'Maintenance & repairs',subtype:'Plumbing',context:'Kitchen',preference:'Contact me first',priority:'Routine',urgentKind:'Not applicable',subject:'Synthetic reminder',description:'Synthetic details'});
  const id=path.split('/').pop();
  await f.db.query("INSERT INTO foundation.ticket_controls(request_id,assignee,followup_at,response_due) VALUES($1,$2,now()-interval '1 hour',now()-interval '2 hours')",[id,f.staff.id]);

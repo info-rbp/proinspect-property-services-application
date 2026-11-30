@@ -120,6 +120,7 @@ async function templates(db,property) {
 export async function ticketOperationsPanel(db,ctx,r) {
  const u=ctx.user;requireStaff(u);
  const [control]=await controls(db,u,[r]);
+ const confidential=await one(db,"SELECT can_sensitive FROM portal.property_access WHERE account_id=$1 AND property_id=$2 AND role='admin'",[u.id,r.property_id]);
  const [history,all,relations]=await Promise.all([
   rows(db,'SELECT e.event,e.created_at,a.label FROM foundation.ticket_events e JOIN portal.accounts a ON a.id=e.actor WHERE request_id=$1 ORDER BY e.id DESC LIMIT 30',[r.id]),
   tickets(db,u,'admin',{property:r.property_id}),
@@ -136,6 +137,7 @@ export async function ticketOperationsPanel(db,ctx,r) {
   const people=await assignees(db,r);
   actions+=f('assign',select('assignee','Responsible staff',[['none','Unassigned'],...people.map(x=>[x.id,x.label])],control.assignee||'none'),'Save assignment');
   actions+=f('followup',textField('when','Follow-up date and time (Perth)',{type:'datetime-local',required:false}),'Save or clear follow-up');
+  if(confidential?.can_sensitive&&r.source==='tenant'&&!r.shared_client&&!r.sensitive)actions+=f('confidential',textField('reason','Confidential escalation rationale',{max:1000}),'Restrict to confidential support');
   if(visible.length)actions+=f('link',select('target','Related request',visible.map(x=>[x.id,x.ref+' · '+x.subject]))+select('kind','Relationship',['Related','Possible duplicate']),'Link request');
   const available=await templates(db,r.property_id);
   if(available.length){
@@ -158,6 +160,12 @@ export async function changeTicketOperations(db,u,id,action,data) {
   const previous=await one(db,'SELECT assignee FROM foundation.ticket_controls WHERE request_id=$1',[id]);
   await db.query('INSERT INTO foundation.ticket_controls(request_id,assignee) VALUES($1,$2) ON CONFLICT(request_id) DO UPDATE SET assignee=excluded.assignee',[id,target]);
   await event(db,u,id,'assignment_changed',{previous:previous?.assignee??null,next:target});
+ }else if(action==='confidential'){
+  const g=await one(db,"SELECT can_sensitive FROM portal.property_access WHERE account_id=$1 AND property_id=$2 AND role='admin' FOR SHARE",[u.id,r.property_id]);
+  if(!g?.can_sensitive||r.source!=='tenant'||r.shared_client||r.sensitive)missing();
+  if(await one(db,"SELECT id FROM portal.approvals WHERE request_id=$1 LIMIT 1",[id])||await one(db,"SELECT id FROM portal.messages WHERE request_id=$1 AND audience='client' LIMIT 1",[id]))fail(409,'A previously shared case requires separate confidential review.');
+  await db.query('UPDATE portal.requests SET sensitive=true WHERE id=$1',[id]);
+  await event(db,u,id,'confidential_escalation',{reason:field(data.get('reason'),'Escalation rationale',1000)});
  }else if(action==='followup'){
   const raw=data.get('when')||'';
   if(raw&&!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(raw))fail(400,'Enter a valid Perth date and time.');

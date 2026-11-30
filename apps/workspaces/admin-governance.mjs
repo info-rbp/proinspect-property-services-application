@@ -18,12 +18,12 @@ export async function settingsPage(db,ctx){
  const action=(kind,fields)=>form(u,'/admin/governance/draft',fields,'Save draft',{fields:{kind}});
  const approval=c=>c.decision?status(c.decision):c.author===u.id?'<p>Awaiting independent review.</p>':form(u,'/admin/governance/decision',select('decision','Review decision',['Published','Rejected'])+textField('note','Review rationale',{max:1000}),'Record decision',{fields:{id:c.id}});
  return shell(ctx,'Operational governance',
- panel('Development catalogue','<p>Catalogue drafts use illustrative AUD prices only. Publication records a reviewed development specification; activation in onboarding remains a Phase 3 decision.</p>'+
+ panel('Development catalogue','<p>Catalogue drafts use illustrative AUD prices only. Independent publication stages an inactive version in the shared catalogue; activation in onboarding remains a Phase 3 decision.</p>'+
  action('catalogue',textField('key','Service code')+textField('title','Service title')+select('sector','Sector',Object.keys(FLOWS))+textField('ex','Illustrative amount excluding GST (cents)',{type:'number'})+textField('gst','Illustrative GST (cents)',{type:'number'})+textField('terms','Agreement version reference'))+
  dataTable('Existing onboarding catalogue',['Version','Sector','Service','Title','Active'],catalogues.map(x=>[x.version,x.sector,x.service_code,x.title,x.active?'Yes':'No'])))+
  panel('Knowledge base',action('knowledge',textField('key','Article reference')+textField('title','Article title')+textField('body','Article content',{type:'textarea',max:4000})+select('enabled','Availability',['Enabled','Disabled'])))+
  panel('Workflow policy',action('workflow',select('key','Category',[...Object.keys(categories),'Client support','Service instruction'])+select('required','Require outcome report',['Yes','No'])+textField('note','Policy rationale',{max:1000})))+
- panel('Integration configuration', '<p>Only simulated providers are available. These settings document reviewed development intent; credentials and external endpoints cannot be entered.</p>'+action('integration',select('key','Simulated provider',providers)+select('enabled','Desired availability',['Enabled','Disabled'])+textField('note','Configuration rationale',{max:1000})))+
+ panel('Integration configuration', '<p>Only simulated providers are available. Published availability settings are applied by the isolated job runner or the explicit apply-configuration command. Credentials and external endpoints cannot be entered.</p>'+action('integration',select('key','Simulated provider',providers)+select('enabled','Desired availability',['Enabled','Disabled'])+textField('note','Configuration rationale',{max:1000})))+
  panel('Versioned configuration register',rowsView(list,'No configuration versions.',c=>'<div><strong>'+esc(c.kind+' · '+c.key+' · v'+c.version)+'</strong><small>'+esc(c.author_name+' · '+date(c.created_at))+'</small><p class="preserve">'+esc(Object.entries(c.payload).map(([k,v])=>k+': '+v).join('\n'))+'</p>'+approval(c)+(c.note?'<p>'+esc(c.note)+'</p>':'')+'</div>')));
 }
 export async function changeSettings(db,u,command,f){
@@ -58,6 +58,10 @@ export async function changeSettings(db,u,command,f){
   const decision=choice(f.get('decision'),['Published','Rejected'],'decision');
   const result=await db.query('INSERT INTO foundation.configuration_decisions(configuration_id,reviewer,decision,note) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',[id,u.id,decision,text(f,'note',1000)]);
   if(!result.rowCount)fail(409,'This version already has a decision.');
+  if(decision==='Published'&&c.kind==='catalogue'){
+   const p=c.payload;
+   await db.query('INSERT INTO portal.quote_catalogue(version,sector,service_code,title,unit_ex_gst_cents,unit_gst_cents,terms_version,active) VALUES($1,$2,$3,$4,$5,$6,$7,false)', ['development-p2-'+c.id,p.sector,c.key,p.title,p.ex_cents,p.gst_cents,p.terms]);
+  }
   await audit(db,u.id,'configuration_'+decision.toLowerCase(),id);
  }else missing();
  return '/admin/governance';
