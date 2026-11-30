@@ -5,6 +5,7 @@ import {authenticator,developmentProvider} from './provider.mjs';
 import {connect} from '../../apps/workspaces/db.mjs';
 import {verifyInstance} from './environment.mjs';
 import {seed} from './seed.mjs';
+import {developmentAdapters} from './adapters.mjs';
 import {migrate,withDatabase} from './database.mjs';
 
 async function main() {
@@ -17,7 +18,8 @@ async function main() {
       await verifyInstance(db,s);
       const {provider,handle}=await developmentProvider(db,s);
       const {startServer}=await import('../../apps/marketing/server/index.mjs');
-      startServer(s.env,{db,provider},handle);
+      const adapters=await developmentAdapters(db,s);
+      startServer(s.env,{db,provider,storage:adapters.storage,developmentWebhook:adapters.webhook},handle);
     } catch(e) {await db.end();throw e;}
     return;
   }
@@ -41,6 +43,17 @@ async function main() {
       return;
     }
     if(cmd==='seed') return seed(db);
+    if(['jobs','deliveries','health','redrive','provider','scan-fixture','invoice-event','invoice-fixture'].includes(cmd)){
+      const adapters=await developmentAdapters(db,s),arg=process.argv[3],value=process.argv[4];
+      if(cmd==='jobs'){for(let i=0;i<25;i++)if(!(await adapters.run()).processed)break;return;}
+      if(cmd==='redrive')return adapters.redrive(arg);
+      if(cmd==='deliveries'){console.log(JSON.stringify((await db.query('SELECT key,provider,payload,result,received_at FROM dev_capture.deliveries ORDER BY received_at DESC LIMIT 100')).rows,null,2));return;}
+      if(cmd==='health'){console.log(JSON.stringify({providers:(await db.query('SELECT * FROM dev_capture.health ORDER BY provider')).rows,jobs:(await db.query('SELECT state,count(*)::int FROM portal.outbox GROUP BY state')).rows},null,2));return;}
+      if(cmd==='provider'){if(!['email','scanner','storage','calendar','notification','stripe'].includes(arg)||!['up','down'].includes(value))throw Error('Specify a known provider and up/down');await db.query('INSERT INTO dev_capture.health VALUES($1,$2) ON CONFLICT(provider) DO UPDATE SET available=excluded.available',[arg,value==='up']);return;}
+      if(cmd==='scan-fixture'){if(!/^[a-f0-9]{64}$/.test(arg)||!['clean','infected'].includes(value))throw Error('Specify synthetic fixture SHA256 and verdict');await db.query('INSERT INTO dev_capture.scan_fixtures VALUES($1,$2) ON CONFLICT(sha256) DO UPDATE SET verdict=excluded.verdict',[arg,value]);return;}
+      if(cmd==='invoice-fixture'){const data=JSON.parse(await readFile(arg,'utf8'));if(data.livemode!==false||data.currency!=='aud'||!/^in_[a-zA-Z0-9]+$/.test(data.id))throw Error('Synthetic AUD test invoice required');await db.query('INSERT INTO dev_capture.invoices VALUES($1,$2) ON CONFLICT(reference) DO UPDATE SET invoice=excluded.invoice',[data.id,JSON.stringify(data)]);return;}
+      return adapters.invoiceEvent(JSON.parse(await readFile(arg,'utf8')));
+    }
     if(['preview','import','rollback','imports'].includes(cmd)) {
       const arg=process.argv[3];
       let result;

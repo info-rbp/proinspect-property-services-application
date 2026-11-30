@@ -191,7 +191,7 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
     (env.EVIDENCE_BUCKET && env.SCANNER_ORIGIN
       ? configured('evidence', () => createQuarantineStorage({ bucket: env.EVIDENCE_BUCKET }))
       : null);
-  const webhook = configured('invoice_reader', () => invoiceWebhook(db, env, dependencies.stripe));
+  const webhook = env.APP_ENV==='local' && dependencies.developmentWebhook ? dependencies.developmentWebhook : configured('invoice_reader', () => invoiceWebhook(db, env, dependencies.stripe));
   async function handle(request) {
     const url = new URL(request.url),
       path = url.pathname.replace(/\/$/, '') || '/',
