@@ -55,7 +55,7 @@ export function createOnboardingServer(config,{store:injected}={}){
     const [,area,id,edit]=match,staff=area==='admin';
     if(!actor||staff&&actor.role==='applicant'||!staff&&actor.role!=='applicant'||staff&&edit)return page(actor?403:401,'Access required','<h1>Access required</h1><a class="button" href="/lab">Choose a sample identity</a>');
     let record;try{record=store.details(actor,id);}catch(e){if(e.status===404)return page(404,'Not found','<h1>Application not found</h1>');throw e;}
-    if(edit){if(!['draft','information_required'].includes(record.status))return page(409,'Not editable','<h1>This application is not editable</h1><a class="button" href="/applications/'+id+'">View status</a>');return page(200,'Edit application','<h1>'+escape(FLOWS[record.sector].title)+'</h1><div id="wizard" data-sector="'+record.sector+'" data-mode="edit" data-application="'+id+'"></div>','wizard.mjs');}
+    if(edit){if(!['draft','information_required'].includes(record.status))return page(409,'Not editable','<h1>This application is not editable</h1><a class="button" href="/applications/'+id+'">View status</a>');return page(200,'Edit application','<h1>'+escape(FLOWS[record.sector].title)+'</h1><div id="wizard" data-sector="'+record.sector+'" data-mode="edit" data-application="'+id+'" data-interest="'+escape(Object.hasOwn(SERVICE_INTERESTS[record.sector],url.searchParams.get('service')??'')?url.searchParams.get('service'):'')+'"></div>','wizard.mjs');}
     return page(200,'Application details','<h1>'+escape(FLOWS[record.sector].title)+'</h1><div id="workspace" data-page="'+(staff?'admin-detail':'detail')+'" data-application="'+id+'"></div>','workspace.mjs');
    }
    const id=path.slice(1),flow=getFlow(id);

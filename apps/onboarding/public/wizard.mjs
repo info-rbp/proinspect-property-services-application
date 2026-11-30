@@ -1,48 +1,90 @@
-import {getFlow,stepsFor,summaryFor,fieldValue} from './flows.mjs';
-const mount=document.getElementById('wizard'),id=mount?.dataset.sector;
-if(mount&&getFlow(id)){
- const answers=Object.create(null);let current='intent';
- const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
- const button=(text,fn,secondary=false)=>{const b=el('button',text,'button'+(secondary?' secondary':''));b.type='button';b.addEventListener('click',fn);return b;};
- function render(focus=false){
-  const stages=stepsFor(id,answers);let index=stages.findIndex(s=>s.id===current);if(index<0){index=0;current=stages[0].id;}
+import {getFlow,stepsFor,summaryFor,validateStep,validateApplication,mergeStep,SERVICE_INTERESTS} from './workflows.mjs';
+import {el,button,link,alertBox,api} from './client.mjs';
+const mount=document.getElementById('wizard'),sector=mount?.dataset.sector;
+if(mount&&getFlow(sector))init().catch(e=>{mount.replaceChildren();alertBox(mount).show(e.message);});
+async function init(){
+ const mode=mount.dataset.mode,operational=mode==='edit',appId=mount.dataset.application;
+ const interest=mount.dataset.interest??'';
+ if(mode==='create'){
+  const panel=el('section',null,'panel'),err=alertBox(panel),key=crypto.randomUUID();
+  panel.append(el('h2','Start a synthetic application'),el('p','Your draft is saved to the local test database. No production customer record is created.'));
+  if(interest&&Object.hasOwn(SERVICE_INTERESTS[sector],interest))panel.append(el('p','Selected service interest: '+SERVICE_INTERESTS[sector][interest]));
+  const start=button('Create draft',async()=>{start.disabled=true;try{const app=await api('/applications',{method:'POST',body:{sector},key});location.assign('/applications/'+app.id+'/edit'+(interest?'?service='+encodeURIComponent(interest):''));}catch(e){err.show(e.message);start.disabled=false;}});
+  panel.append(start,link('My applications','/applications'));mount.append(panel);return;
+ }
+ let app=operational?await api('/applications/'+appId):null,answers=app?{...app.answers}:{},current='identity',dirty=false,busy=false;
+ let assets=operational?(await api('/assets')).assets:[];
+ const initialSteps=stepsFor(sector,answers,operational);
+ if(operational){const errors=validateApplication(sector,answers,true);current=initialSteps.find(s=>errors[s.id])?.id??'review';}
+ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+ const getStages=(a=answers)=>stepsFor(sector,a,operational);
+ function render(focus=false,temporary={}){
+  const view={...answers,...temporary},stages=getStages(view);
+  let index=stages.findIndex(s=>s.id===current);if(index<0){index=0;current=stages[0].id;}
   const stage=stages[index];mount.replaceChildren();
-  const progress=el('div',undefined,'progress-panel');progress.append(el('p','Step '+(index+1)+' of '+stages.length,'eyebrow'));
-  const bar=el('progress');bar.max=stages.length;bar.value=index+1;bar.setAttribute('aria-label','Onboarding preview progress');progress.append(bar);mount.append(progress);
-  const layout=el('div',undefined,'layout'),aside=el('nav',undefined,'panel journey');aside.setAttribute('aria-label','Journey steps');aside.append(el('h2','Your journey'));
-  const list=el('ol');stages.forEach((s,i)=>{const li=el('li');const link=button(s.title,()=>{current=s.id;render(true);},true);link.className='stage-button';link.disabled=i>index;if(i===index)link.setAttribute('aria-current','step');li.append(link);list.append(li);});aside.append(list);
-  const panel=el('section',undefined,'panel');const title=el('h2',stage.title);title.tabIndex=-1;panel.append(title,el('p',stage.description,'muted'));
-  const form=el('form');form.addEventListener('submit',e=>e.preventDefault());
+  const progress=el('div',null,'progress-panel');progress.append(el('p','Step '+(index+1)+' of '+stages.length,'eyebrow'));
+  const bar=el('progress');bar.max=stages.length;bar.value=index+1;bar.setAttribute('aria-label','Onboarding progress');progress.append(bar);mount.append(progress);
+  const layout=el('div',null,'layout'),aside=el('nav',null,'panel journey');aside.setAttribute('aria-label','Journey steps');aside.append(el('h2','Your journey'));
+  const list=el('ol');stages.forEach((s,i)=>{const li=el('li'),b=button(s.title,()=>navigate(s.id),true);b.className='stage-button';b.disabled=i>index;if(i===index)b.setAttribute('aria-current','step');li.append(b);list.append(li);});aside.append(list);
+  const panel=el('section',null,'panel'),title=el('h2',stage.title);title.tabIndex=-1;panel.append(title,el('p',stage.description,'muted'));
+  const errors=alertBox(panel),form=el('form'),readers={};
   for(const f of stage.fields){
-   const wrapper=el('div',undefined,'field'),label=el('label',f.label);label.htmlFor='field-'+f.id;
-   const input=el(f.type==='choice'?'select':'input');input.id=label.htmlFor;input.name=f.id;input.required=true;
-   if(f.type==='choice'){const placeholder=el('option','Select an option');placeholder.value='';input.append(placeholder);for(const value of f.options){const option=el('option',value);option.value=value;input.append(option);}}
-   else {input.type='number';input.min=String(f.min);input.max=String(f.max);input.step='1';input.inputMode='numeric';}
-   if(fieldValue(f,answers[f.id])!==null)input.value=String(answers[f.id]);
-   wrapper.append(label,input);form.append(wrapper);
+   const wrapper=el('div',null,'field');let value=view[f.id];
+   if(f.id==='intent'&&value==null&&interest&&sector==='residential')value='inspection';
+   if(f.id==='services'&&value==null&&interest&&Object.hasOwn(SERVICE_INTERESTS[sector],interest))value=[interest];
+   if(f.type==='multi'){
+    const group=el('fieldset',null,'check-group');group.append(el('legend',f.label+(f.required?' *':' (optional)')));
+    const boxes=[];for(const o of f.options){const lab=el('label',null,'check-option'),inp=el('input');inp.type='checkbox';inp.name=f.id;inp.value=o.value;inp.checked=Array.isArray(value)&&value.includes(o.value);lab.append(inp,el('span',o.label));group.append(lab);boxes.push(inp);}
+    readers[f.id]=()=>boxes.filter(b=>b.checked).map(b=>b.value);wrapper.append(group);
+   }else{
+    const label=el('label',f.label+(f.required?' *':' (optional)'));label.htmlFor='field-'+f.id;
+    const input=el(f.type==='choice'?'select':f.type==='textarea'?'textarea':'input');input.id=label.htmlFor;input.name=f.id;input.required=f.required;
+    if(f.type==='choice'){const blank=el('option','Select an option');blank.value='';input.append(blank);const options=f.id==='assetRef'?f.options.filter(o=>assets.some(a=>a.id===o.value)):f.options;for(const o of options){const opt=el('option',o.label);opt.value=o.value;input.append(opt);}}
+    else if(f.type==='number'){input.type='number';input.min=String(f.min);input.max=String(f.max);input.step='1';input.inputMode='numeric';}
+    else if(f.type==='date')input.type='date';
+    else{if(f.type!=='textarea')input.type=f.format==='email'?'email':'text';input.maxLength=f.max;input.autocomplete='off';}
+    if(value!==undefined&&value!==null)input.value=String(value);
+    readers[f.id]=()=>f.type==='number'?(input.value===''?null:input.valueAsNumber):input.value||null;
+    wrapper.append(label,input);
+    if(f.id==='assetSource'){input.addEventListener('change',()=>{dirty=true;const changed=read();render(false,changed);});}
+   }
+   form.append(wrapper);
   }
+  function read(){return Object.fromEntries(Object.entries(readers).map(([k,get])=>[k,get()]));}
+  form.addEventListener('input',()=>{dirty=true;});form.addEventListener('change',()=>{dirty=true;});
+  function showValidation(messages){const labels=new Map(stage.fields.map(f=>[f.id,f.label]));errors.show(Object.entries(messages).map(([k,v])=>(labels.get(k)??k)+': '+(typeof v==='object'?'Complete this section':v)).join(' · '));}
+  async function save(partial=false){
+   if(stage.id==='review')return true;
+   const values=read();const result=validateStep(sector,stage.id,answers,values,operational,partial);
+   if(Object.keys(result.errors).length){showValidation(result.errors);return false;}
+   if(operational){app=await api('/applications/'+appId+'/steps/'+stage.id,{method:'PATCH',body:{revision:app.revision,values,partial}});answers={...app.answers};}
+   else answers=mergeStep(sector,stage.id,answers,result.values,false);
+   dirty=false;return true;
+  }
+  async function run(fn){if(busy)return;busy=true;const buttons=[...mount.querySelectorAll('button')];const previous=buttons.map(b=>b.disabled);buttons.forEach(b=>b.disabled=true);try{await fn();}catch(e){errors.show(e.message+(e.code==='STALE_REVISION'?' Reload to recover your saved draft.':''));}finally{busy=false;buttons.forEach((b,i)=>{if(b.isConnected)b.disabled=previous[i];});}}
+  function navigate(target){run(async()=>{if(dirty&&!await save(true))return;current=target;render(true);});}
   if(stage.id==='review'){
-   const dl=el('dl',undefined,'summary');for(const row of summaryFor(id,answers)){dl.append(el('dt',row.label),el('dd',row.value));}panel.append(dl,el('p','Not submitted. Your choices exist only in this browser tab and will be cleared on reload.','notice'));
+   const summary=summaryFor(sector,answers,operational);
+   for(const s of stages.filter(s=>s.id!=='review')){
+    const section=el('section',null,'review-section'),head=el('div',null,'section-head');head.append(el('h3',s.title),button('Edit',()=>navigate(s.id),true));section.append(head);
+    const dl=el('dl',null,'summary');for(const r of summary.filter(r=>r.step===s.id))dl.append(el('dt',r.label),el('dd',r.value));section.append(dl);panel.append(section);
+   }
+   const incomplete=validateApplication(sector,answers,operational);
+   if(Object.keys(incomplete).length)panel.append(el('p','Incomplete sections must be completed before submission.','notice'));
+   panel.append(el('p',operational?'Submit a synthetic application for staff review. No live customer, reservation or payment record will be created.':'Not submitted. Your choices exist only in this browser tab and will be cleared on reload.','notice'));
   }
-  const controls=el('div',undefined,'actions');
-  if(index>0)controls.append(button('Back',()=>{current=stages[index-1].id;render(true);},true));
-  else {const a=el('a','Back to solutions','button secondary');a.href='/';controls.append(a);}
-  if(index<stages.length-1){
+  const controls=el('div',null,'actions');
+  if(index>0)controls.append(button('Back',()=>navigate(stages[index-1].id),true));
+  else controls.append(link('Back to solutions','/'));
+  if(operational)controls.append(button('Save and exit',()=>run(async()=>{if(!await save(true))return;location.assign('/applications/'+appId);}),true));
+  if(stage.id!=='review'){
    const next=el('button','Continue →','button');next.type='submit';
-   form.addEventListener('submit',()=>{
-    if(!form.reportValidity())return;
-    const changes=Object.create(null);
-    for(const f of stage.fields){const input=form.elements.namedItem(f.id),v=f.type==='number'?input.valueAsNumber:input.value;const parsed=fieldValue(f,v);if(parsed===null){input.setCustomValidity('Select or enter a valid value.');input.reportValidity();input.setCustomValidity('');return;}changes[f.id]=parsed;}
-    if(stage.id==='intent'&&answers.intent!==changes.intent){for(const key of Object.keys(answers))delete answers[key];}
-    if(stage.id==='identity'&&answers.relationship!==changes.relationship){for(const key of Object.keys(answers))if(key!=='intent')delete answers[key];}
-    Object.assign(answers,changes);
-    const revised=stepsFor(id,answers),pos=revised.findIndex(s=>s.id===current);if(pos<0||pos+1>=revised.length)return;
-    // Branch changes clear stale answers; future screens cannot bypass validation.
-    current=revised[pos+1].id;render(true);
-   });controls.append(next);
-  }else{controls.append(button('Start over',()=>{for(const key of Object.keys(answers))delete answers[key];current='intent';render(true);},true));}
+   form.addEventListener('submit',e=>{e.preventDefault();run(async()=>{if(!await save(false))return;const revised=getStages(),pos=revised.findIndex(s=>s.id===current);current=revised[pos+1]?.id??'review';render(true);});});controls.append(next);
+  }else if(operational){
+   controls.append(button('Submit synthetic application',()=>run(async()=>{const incomplete=validateApplication(sector,answers,true);if(Object.keys(incomplete).length){errors.show('Complete all applicable sections');return;}app=await api('/applications/'+appId+'/commands/submit',{method:'POST',body:{revision:app.revision}});dirty=false;location.assign('/applications/'+appId); })));
+  }else controls.append(button('Start over',()=>{answers={};current='identity';dirty=false;render(true);},true));
   form.append(controls);panel.append(form);
-  const help=el('aside',undefined,'panel help');help.append(el('h2','Your selection'),el('p',getFlow(id).title),el('p',getFlow(id).status,'availability'),el('p','The existing platform will handle identity, permissions, approved terms and payment. This preview does not save or send your selections.','muted'));
+  const help=el('aside',null,'panel help');help.append(el('h2','Your selection'),el('p',getFlow(sector).title),el('p',getFlow(sector).release.replaceAll('-',' '),'availability'),el('p',operational?'Application '+app.id.slice(0,8)+' · Revision '+app.revision+'. Only synthetic data is accepted.':'No purchase, eligibility, property ownership or activation is implied.','muted'));
   layout.append(aside,panel,help);mount.append(layout);if(focus)title.focus();
  }
  render();
