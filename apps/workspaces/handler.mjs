@@ -41,7 +41,7 @@ import { invoiceWebhook } from './stripe.mjs';
 import { manageProperty, registerProperty, invitationCode, redeem } from './invitations.mjs';
 import { proposalDetails, proposalView } from './proposals.mjs';
 import { requestView } from './request-view.mjs';
-import { adminToday, adminInbox, adminConfiguration, changeAdminOperations, ticketOperationsPanel, changeTicketOperations, routeNewRequest, recordStaffResponse } from './admin-operations.mjs';
+import { adminToday, adminInbox, adminConfiguration, changeAdminOperations, ticketOperationsPanel, changeTicketOperations, routeNewRequest, recordStaffResponse, checkEditor } from './admin-operations.mjs';
 
 import { changeNotice } from './admin-lifecycle.mjs';
 import { enquiriesPage, changeEnquiry, customersPage } from './admin-records.mjs';
@@ -545,6 +545,10 @@ export function createWorkspaceHandler(env, origin, dependencies = {}) {
             return base + '/requests/' + created;
           }
           if (module === 'requests' && uuid(id) && parts.length === 4) {
+            if(ctx.phase2&&root==='admin'){
+              await ticket(tx,u,root,id,true);
+              await checkEditor(tx,u,id);
+            }
             if (upload) await attach(tx, u, root, id, data, storage);
             else {
               await changeRequest(tx, u, root, id, action, data,{phase2:ctx.phase2});

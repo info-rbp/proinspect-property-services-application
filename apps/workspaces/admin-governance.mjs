@@ -1,7 +1,7 @@
 import { field,choice,categories } from '../tenant-portal/domain.mjs';
 import { FLOWS } from '../onboarding/public/workflows.mjs';
 import { globalAuthority } from './account-access.mjs';
-import { tickets,ticket } from './access.mjs';
+import { tickets,ticket,propertiesFor } from './access.mjs';
 import { one,rows,missing,fail,uuid,audit } from './db.mjs';
 import { shell,panel,form,textField,select,rowsView,dataTable,link,esc,status,date,empty } from './views.mjs';
 
@@ -102,16 +102,18 @@ export async function changeException(db,u,id,f){
 }
 export async function scopedAudit(db,u,url){
  const list=await tickets(db,u,'admin'),ids=list.map(r=>r.id),q=(url.searchParams.get('q')??'').trim().slice(0,100);
- const records=await rows(db,"SELECT a.created,a.event,a.record_id,p.label AS actor,r.number FROM portal.audit a JOIN portal.accounts p ON p.id=a.actor JOIN portal.requests r ON r.id=a.record_id WHERE a.record_id=ANY($1::uuid[]) AND ($2='' OR position(lower($2) in lower(split_part(a.event,':',1)||' PI-'||r.number))>0) ORDER BY a.id DESC LIMIT 500",[ids,q]);
+ const homes=await propertiesFor(db,u,'admin');
+ const managed=homes.filter(h=>h.can_manage||h.can_invite).map(h=>h.id);
+ const records=await rows(db,`WITH visible AS (SELECT r.id AS record_id,'PI-'||r.number AS reference,'/admin/requests/'||r.id AS target FROM portal.requests r WHERE r.id=ANY($1::uuid[]) UNION SELECT p.id,p.label,'/admin/properties/'||p.id FROM portal.properties p WHERE p.id=ANY($3::uuid[]) UNION SELECT n.id,'Notice · '||p.label,'/admin/properties/'||p.id FROM portal.notices n JOIN portal.tenancies t ON t.id=n.tenancy_id JOIN portal.properties p ON p.id=t.property_id WHERE p.id=ANY($3::uuid[])) SELECT a.created,a.event,a.record_id,p.label AS actor,v.reference,v.target FROM portal.audit a JOIN portal.accounts p ON p.id=a.actor JOIN visible v ON v.record_id=a.record_id WHERE ($2='' OR position(lower($2) in lower(split_part(a.event,':',1)||' '||v.reference))>0) ORDER BY a.id DESC LIMIT 500`,[ids,q,managed]);
  return {records,q};
 }
 export async function auditPage(db,ctx,url){
  const {records,q}=await scopedAudit(db,ctx.user,url);
- return shell(ctx,'Operational audit',panel('Request audit history','<form method="get" action="/admin/audit" class="filter-form"><label>Find event or request reference<input name="q" maxlength="100" value="'+esc(q)+'"></label><button class="primary">Search</button></form>'+link('/admin/audit/export?'+new URLSearchParams({q}),'Export visible events (CSV)')+
- rowsView(records,'No matching events.',a=>'<div><strong>'+esc(a.event.split(':')[0])+'</strong><small>'+link('/admin/requests/'+a.record_id,'PI-'+a.number)+' · '+esc(a.actor+' · '+date(a.created))+'</small></div>')));
+ return shell(ctx,'Operational audit',panel('Request and property audit history','<form method="get" action="/admin/audit" class="filter-form"><label>Find event or request reference<input name="q" maxlength="100" value="'+esc(q)+'"></label><button class="primary">Search</button></form>'+link('/admin/audit/export?'+new URLSearchParams({q}),'Export visible events (CSV)')+
+ rowsView(records,'No matching events.',a=>'<div><strong>'+esc(a.event.split(':')[0])+'</strong><small>'+link(a.target,a.reference)+' · '+esc(a.actor+' · '+date(a.created))+'</small></div>')));
 }
 export async function auditCsv(db,u,url){
  const {records}=await scopedAudit(db,u,url);
  const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
- return [['Date','Event','Reference','Actor'],...records.map(a=>[new Date(a.created).toISOString(),a.event.split(':')[0],'PI-'+a.number,a.actor])].map(r=>r.map(cell).join(',')).join('\r\n');
+ return [['Date','Event','Reference','Actor'],...records.map(a=>[new Date(a.created).toISOString(),a.event.split(':')[0],a.reference,a.actor])].map(r=>r.map(cell).join(',')).join('\r\n');
 }

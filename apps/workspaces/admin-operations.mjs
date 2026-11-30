@@ -35,6 +35,13 @@ export async function routeNewRequest(db,u,id) {
  await db.query("INSERT INTO foundation.ticket_controls(request_id,response_due,rule_id) VALUES($1,$2::timestamptz+make_interval(mins=>$3),$4)",[id,r.created,rule.response_minutes,rule.id]);
  await event(db,u,id,'request_routed',{team:rule.team,rule:rule.id,response_minutes:rule.response_minutes});
 }
+export async function activeEditor(db,id){
+ return one(db,"SELECT s.account_id,s.expires_at,a.label FROM foundation.ticket_edit_sessions s JOIN portal.accounts a ON a.id=s.account_id JOIN portal.requests r ON r.id=s.request_id JOIN portal.property_access g ON g.property_id=r.property_id AND g.account_id=s.account_id AND g.role='admin' WHERE s.request_id=$1 AND s.expires_at>now() AND a.enabled AND g.can_manage AND (NOT r.sensitive OR g.can_sensitive)",[id]);
+}
+export async function checkEditor(db,u,id){
+ const session=await activeEditor(db,id);
+ if(session&&session.account_id!==u.id)fail(409,'Another authorised staff member is editing this request. Reload or wait until their editing session expires.');
+}
 export async function recordStaffResponse(db,u,id,audience) {
  if(!['tenant','client'].includes(audience)) return;
  const result=await db.query('UPDATE foundation.ticket_controls SET first_response_at=now() WHERE request_id=$1 AND first_response_at IS NULL AND response_due IS NOT NULL RETURNING request_id',[id]);
@@ -74,10 +81,11 @@ export async function adminToday(db,ctx) {
  const list=await controls(db,u,await tickets(db,u,'admin'));
  const open=list.filter(active), byQueue=q=>list.filter(r=>queueMatch(r,u,q));
  const ids=list.map(r=>r.id);
- const [visits,decisions,exceptions]=await Promise.all([
+ const [visits,decisions,exceptions,trend]=await Promise.all([
   rows(db,'SELECT a.*,p.label AS property FROM portal.appointments a JOIN portal.requests r ON r.id=a.request_id JOIN portal.properties p ON p.id=r.property_id WHERE a.request_id=ANY($1::uuid[]) AND a.active AND a.ends>now() ORDER BY a.starts LIMIT 8',[ids]),
   approvals(db,u,'admin'),
-  rows(db,"SELECT request_id, count(*)::int AS n FROM portal.outbox WHERE request_id=ANY($1::uuid[]) AND state='dead_letter' GROUP BY request_id",[ids])
+  rows(db,"SELECT request_id, count(*)::int AS n FROM portal.outbox WHERE request_id=ANY($1::uuid[]) AND state='dead_letter' GROUP BY request_id",[ids]),
+  rows(db,`WITH weeks AS (SELECT generate_series(date_trunc('week',now() AT TIME ZONE 'Australia/Perth')-interval '3 weeks',date_trunc('week',now() AT TIME ZONE 'Australia/Perth'),interval '1 week') AS start_at) SELECT to_char(w.start_at,'DD Mon YYYY') AS week,(SELECT count(*)::int FROM portal.requests r WHERE r.id=ANY($1::uuid[]) AND r.created AT TIME ZONE 'Australia/Perth'>=w.start_at AND r.created AT TIME ZONE 'Australia/Perth'<w.start_at+interval '1 week') AS opened,(SELECT count(DISTINCT e.request_id)::int FROM foundation.ticket_events e WHERE e.request_id=ANY($1::uuid[]) AND e.event='status_transition' AND e.details->>'next' IN ('Resolved','Closed') AND e.created_at AT TIME ZONE 'Australia/Perth'>=w.start_at AND e.created_at AT TIME ZONE 'Australia/Perth'<w.start_at+interval '1 week') AS resolved FROM weeks w ORDER BY w.start_at`,[ids])
  ]);
  const exceptionIds=new Set(exceptions.map(x=>x.request_id));
  return shell(ctx,'Today',
@@ -89,6 +97,7 @@ export async function adminToday(db,ctx) {
   panel('Team workload',dataTable('Visible requests by team',['Team','Open','Unassigned','Overdue'],teams.map(team=>{const t=open.filter(r=>r.team===team);return [team,t.length,t.filter(r=>!r.assignee).length,t.filter(r=>queueMatch(r,u,'overdue')).length];})))+
   panel('First-response performance (visible requests)',dataTable('Response targets by current team',['Team','Measured responses','Within target','Late'],teams.map(team=>{const t=list.filter(r=>r.team===team&&r.first_response_at&&r.response_due);const onTime=t.filter(r=>new Date(r.first_response_at)<=new Date(r.response_due)).length;return [team,t.length,onTime,t.length-onTime];})))+
   panel('Decisions awaiting review',approvalList('admin',decisions.filter(a=>a.status==='Pending').slice(0,8)))+
+  panel('Four-week request trends','<p>Resolution counts include recorded Phase 2 transitions only; historical transitions are not reconstructed.</p>'+dataTable('Visible request activity by week',['Week beginning','New requests','Recorded resolutions or closures'],trend.map(w=>[w.week,w.opened,w.resolved])))+
   panel('Recent request activity',opsList([...list].sort((a,b)=>new Date(b.updated)-new Date(a.updated)).slice(0,8)))+
   panel('Upcoming appointments',visitsList('admin',visits)));
 }
@@ -121,10 +130,11 @@ export async function ticketOperationsPanel(db,ctx,r) {
  const u=ctx.user;requireStaff(u);
  const [control]=await controls(db,u,[r]);
  const confidential=await one(db,"SELECT can_sensitive FROM portal.property_access WHERE account_id=$1 AND property_id=$2 AND role='admin'",[u.id,r.property_id]);
- const [history,all,relations]=await Promise.all([
+ const [history,all,relations,editor]=await Promise.all([
   rows(db,'SELECT e.event,e.created_at,a.label FROM foundation.ticket_events e JOIN portal.accounts a ON a.id=e.actor WHERE request_id=$1 ORDER BY e.id DESC LIMIT 30',[r.id]),
   tickets(db,u,'admin',{property:r.property_id}),
-  rows(db,'SELECT CASE WHEN left_id=$1 THEN right_id ELSE left_id END AS target,kind FROM foundation.ticket_links WHERE left_id=$1 OR right_id=$1',[r.id])
+  rows(db,'SELECT CASE WHEN left_id=$1 THEN right_id ELSE left_id END AS target,kind FROM foundation.ticket_links WHERE left_id=$1 OR right_id=$1',[r.id]),
+  activeEditor(db,r.id)
  ]);
  const visible=all.filter(x=>x.id!==r.id);
  const byId=new Map(visible.map(x=>[x.id,x]));
@@ -133,7 +143,10 @@ export async function ticketOperationsPanel(db,ctx,r) {
  const f=(command,body,label,fields={})=>form(u,'/admin/requests/'+r.id+'/ops-'+command,body,label,{revision:r.revision,fields});
  const facts='<dl class="facts"><div><dt>Assigned staff</dt><dd>'+esc(control.assignee?(control.assignment_valid?control.assignee_name:'Assignment requires review'):'Unassigned')+'</dd></div><div><dt>First-response target</dt><dd>'+esc(control.response_due?date(control.response_due):'No configured target')+'</dd></div><div><dt>First response</dt><dd>'+esc(control.first_response_at?date(control.first_response_at):'Not recorded')+'</dd></div><div><dt>Follow-up</dt><dd>'+esc(control.followup_at?date(control.followup_at):'Not scheduled')+'</dd></div></dl>';
  let actions='';
+ if(editor)actions+='<p>'+esc('Editing session: '+editor.label+' until '+date(editor.expires_at))+'</p>';
  if(r.can_manage&&active(r)){
+  if(!editor||editor.account_id===u.id)actions+=f('claim','','Reserve editing for five minutes')+(editor?f('release','','Release editing session'):'');
+  if(editor&&editor.account_id!==u.id)actions+='<p>Another staff member holds the editing session. Changing this record is temporarily restricted.</p>';
   const people=await assignees(db,r);
   actions+=f('assign',select('assignee','Responsible staff',[['none','Unassigned'],...people.map(x=>[x.id,x.label])],control.assignee||'none'),'Save assignment');
   actions+=f('followup',textField('when','Follow-up date and time (Perth)',{type:'datetime-local',required:false}),'Save or clear follow-up');
@@ -154,7 +167,14 @@ export async function changeTicketOperations(db,u,id,action,data) {
  const r=await ticket(db,u,'admin',id,true);
  if(!r.can_manage||!active(r))missing();
  revision(r,data);
- if(action==='assign'){
+ await checkEditor(db,u,id);
+ if(action==='claim'){
+  await db.query("INSERT INTO foundation.ticket_edit_sessions(request_id,account_id,acquired_at,expires_at) VALUES($1,$2,now(),now()+interval '5 minutes') ON CONFLICT(request_id) DO UPDATE SET account_id=excluded.account_id,acquired_at=excluded.acquired_at,expires_at=excluded.expires_at",[id,u.id]);
+  await event(db,u,id,'edit_session_claimed');
+ }else if(action==='release'){
+  if(!(await db.query('DELETE FROM foundation.ticket_edit_sessions WHERE request_id=$1 AND account_id=$2',[id,u.id])).rowCount)missing();
+  await event(db,u,id,'edit_session_released');
+ }else if(action==='assign'){
   const value=data.get('assignee'), target=value==='none'?null:validId(value);
   if(target&&!(await assignees(db,r)).some(a=>a.id===target))missing();
   const previous=await one(db,'SELECT assignee FROM foundation.ticket_controls WHERE request_id=$1',[id]);

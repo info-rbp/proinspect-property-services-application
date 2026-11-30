@@ -37,6 +37,11 @@ test('development admin queue: versioned routing, scoped assignment, private vie
  await post(admin+'/ops-followup',f.staff,{revision:await rev(),when:'2099-01-01T09:00'});
  await post(admin+'/ops-link',f.staff,{revision:await rev(),target:otherId,kind:'Possible duplicate'});
  assert.match(await (await call(admin,f.staff)).text(),/Linked requests/);
+ await f.db.query("UPDATE portal.property_access SET can_manage=true WHERE account_id=$1 AND property_id=$2 AND role='admin'",[f.limited.id,f.property]);
+ await post(admin+'/ops-claim',f.staff,{revision:await rev()});
+ assert.equal((await call(admin+'/ops-assign',f.limited,{revision:await rev(),assignee:f.limited.id})).status,409);
+ await post(admin+'/ops-release',f.staff,{revision:await rev()});
+ await f.db.query("UPDATE portal.property_access SET can_manage=false WHERE account_id=$1 AND property_id=$2 AND role='admin'",[f.limited.id,f.property]);
  assert.doesNotMatch(await (await call(path,f.tenant)).text(),/Operational control|Linked requests|Response templates/);
  await post('/admin/operations/save-view',f.staff,{name:'My synthetic queue',queue:'mine',team:'Maintenance team'});
  assert.match(await (await call('/admin/requests?queue=mine',f.staff)).text(),/My synthetic queue/);

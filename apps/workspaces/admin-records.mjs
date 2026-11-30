@@ -76,17 +76,21 @@ export async function customersPage(db,ctx,url,id){
  const customers=await rows(db,"SELECT DISTINCT c.id,c.name,c.reference,o.name AS organisation FROM foundation.customers c LEFT JOIN foundation.organisations o ON o.id=c.organisation_id WHERE EXISTS(SELECT 1 FROM foundation.property_parties p WHERE p.customer_id=c.id AND p.property_id=ANY($1::uuid[])) OR EXISTS(SELECT 1 FROM foundation.portfolios f JOIN foundation.portfolio_properties p ON p.portfolio_id=f.id WHERE f.customer_id=c.id AND p.property_id=ANY($1::uuid[])) OR EXISTS(SELECT 1 FROM foundation.occupancies o WHERE o.customer_id=c.id AND o.property_id=ANY($1::uuid[])) ORDER BY c.name",[ids]);
  if(id){
   const c=customers.find(x=>x.id===id);if(!c)missing();
-  const [parties,portfolios,occupants]=await Promise.all([
+  const [parties,portfolios,occupants,enrolments,finance]=await Promise.all([
    rows(db,'SELECT p.property_id,p.relationship,p.starts::text,p.ends::text FROM foundation.property_parties p WHERE p.customer_id=$1 AND p.property_id=ANY($2::uuid[])',[id,ids]),
    rows(db,'SELECT f.name,p.property_id FROM foundation.portfolios f JOIN foundation.portfolio_properties p ON p.portfolio_id=f.id WHERE f.customer_id=$1 AND p.property_id=ANY($2::uuid[])',[id,ids]),
-   rows(db,'SELECT o.property_id,t.label,o.relationship,o.starts::text,o.ends::text FROM foundation.occupancies o JOIN portal.tenancies t ON t.id=o.tenancy_id WHERE o.customer_id=$1 AND o.property_id=ANY($2::uuid[])',[id,ids])
+   rows(db,'SELECT o.property_id,t.label,o.relationship,o.starts::text,o.ends::text FROM foundation.occupancies o JOIN portal.tenancies t ON t.id=o.tenancy_id WHERE o.customer_id=$1 AND o.property_id=ANY($2::uuid[])',[id,ids]),
+   rows(db,'SELECT e.property_id,q.title,e.starts::text,e.ends::text FROM foundation.enrolments e JOIN portal.quote_catalogue q ON q.id=e.product_id WHERE e.customer_id=$1 AND e.property_id=ANY($2::uuid[])',[id,ids]),
+   rows(db,'SELECT o.reference,o.property_id,o.due_on::text,o.cents FROM foundation.obligations o WHERE o.customer_id=$1 AND o.property_id=ANY($2::uuid[]) ORDER BY o.due_on',[id,homes.filter(h=>h.can_finance).map(h=>h.id)])
   ]);
   const names=new Map(homes.map(h=>[h.id,h.label]));
   const property=(pid)=>link('/admin/properties/'+pid,names.get(pid));
   return shell(ctx,c.name,link('/admin/customers','Return to customer register')+panel('Customer record','<p>'+esc(c.reference+(c.organisation?' · '+c.organisation:''))+'</p>')+
    panel('Property relationships',rowsView(parties,'No authorised property relationships.',p=>'<div>'+property(p.property_id)+'<small>'+esc(p.relationship+' · '+p.starts+' – '+(p.ends??'Current'))+'</small></div>'))+
    panel('Portfolios',rowsView(portfolios,'No authorised portfolio properties.',p=>'<div><strong>'+esc(p.name)+'</strong><small>'+property(p.property_id)+'</small></div>'))+
-   panel('Occupancy relationships',rowsView(occupants,'No authorised occupancy records.',o=>'<div>'+property(o.property_id)+'<small>'+esc(o.label+' · '+o.relationship+' · '+o.starts+' – '+(o.ends??'Current'))+'</small></div>')));
+   panel('Occupancy relationships',rowsView(occupants,'No authorised occupancy records.',o=>'<div>'+property(o.property_id)+'<small>'+esc(o.label+' · '+o.relationship+' · '+o.starts+' – '+(o.ends??'Current'))+'</small></div>'))+
+   panel('Service enrolments',rowsView(enrolments,'No authorised service enrolments.',e=>'<div>'+property(e.property_id)+'<small>'+esc(e.title+' · '+e.starts+' – '+(e.ends??'Current'))+'</small></div>'))+
+   (homes.some(h=>h.can_finance)?panel('Financial references',rowsView(finance,'No authorised financial references.',o=>'<div>'+property(o.property_id)+'<small>'+esc(o.reference+' · '+o.due_on+' · '+money(o.cents))+'</small></div>')):''));
  }
  return shell(ctx,'Customer register',panel('Clients, organisations and occupants','<form method="get" action="/admin/customers" class="filter-form"><label>Find customer<input name="q" value="'+esc(q)+'" maxlength="100"></label><button class="primary">Search</button></form>'+rowsView(customers.filter(c=>(c.name+' '+c.reference+' '+(c.organisation??'')).toLowerCase().includes(q.toLowerCase())).slice(0,100),'No authorised customers.',c=>'<div>'+link('/admin/customers/'+c.id,c.name)+'<small>'+esc(c.reference+' · '+(c.organisation??'Individual'))+'</small></div>')));
 }

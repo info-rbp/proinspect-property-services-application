@@ -183,7 +183,10 @@ export async function changeRequest(db, user, role, id, action, form, {phase2=fa
         'UPDATE portal.requests SET resolution_feedback=CASE WHEN status<>$2 THEN NULL ELSE resolution_feedback END,status=$2,team=$3,priority=$4 WHERE id=$1',
         [id, status, team, priority],
       );
-      if (status !== r.status) await notify(db, id, 'status_changed', r.owner_id);
+      if (status !== r.status) {
+        if(phase2)await lifecycleEvent(db,user,id,'status_transition',{previous:r.status,next:status,team});
+        await notify(db, id, 'status_changed', r.owner_id);
+      }
       break;
     }
     case 'share':

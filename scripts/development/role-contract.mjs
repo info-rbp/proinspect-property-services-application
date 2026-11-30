@@ -29,7 +29,10 @@ export async function installRoleContract(db,web,worker) {
   await grant(w,'UPDATE (assignee,status,application_id,revision,updated_at)',['foundation.enquiries']);
   await grant(w,'SELECT',['foundation.development_configuration','foundation.configuration_decisions','foundation.exception_reviews']);
   await grant(w,'INSERT',['foundation.development_configuration','foundation.configuration_decisions','foundation.exception_reviews','foundation.delegation_decisions','portal.quote_catalogue']);
-  await grant(w,'SELECT',['foundation.delegation_decisions']);
+  await grant(w,'SELECT',['foundation.delegation_decisions','foundation.ticket_edit_sessions']);
+  await grant(w,'INSERT',['foundation.ticket_edit_sessions']);
+  await grant(w,'UPDATE (account_id,acquired_at,expires_at)',['foundation.ticket_edit_sessions']);
+  await grant(w,'DELETE',['foundation.ticket_edit_sessions']);
   await grant(w,'UPDATE (state,attempts,available_at,lease,lease_until)',['portal.outbox']);
   // Existing notice record can be locked, but never changed.
   await grant(w,'UPDATE (id)',['portal.notices']);
