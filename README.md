@@ -26,3 +26,7 @@ The source design guide and import manifest preserve historical provenance, not 
 ## Production publication
 
 See [production sitemap acceptance](docs/PRODUCTION_V2_PUBLICATION.md). All top-level header items are flat links; descendants are listed within their parent pages. Contact Us uses the published business email until the signed enquiry gateway is safely configured.
+
+## Tenant Portal development branch
+
+See [Tenant Portal development release](docs/TENANT_PORTAL.md) for the independent local operational app, invitation-based tenant/admin sessions, testing, and production integration gates. The marketing release remains separate.

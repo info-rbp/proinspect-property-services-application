@@ -23,3 +23,6 @@ apps/marketing/app/components/images/subscription-care*.webp
 **/*.tfvars
 **/*.tfvars.json
 gha-creds-*.json
+
+# Synthetic local Tenant Portal database and uploads
+.tenant-local/
