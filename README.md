@@ -37,3 +37,6 @@ Run `ONBOARDING_LAB_DB=/tmp/proinspect-onboarding-lab.sqlite pnpm dev:onboarding
 ## Tenant Portal development branch
 
 See [Tenant Portal development release](docs/TENANT_PORTAL.md) for the independent local operational app, invitation-based tenant/admin sessions, testing, and production integration gates. The marketing release remains separate.
+## Admin operations preview
+
+Standalone synthetic operations workspace: `pnpm dev:admin` (loopback port 8082), `pnpm test:admin`, `pnpm test:admin-browser`. See [ADM-001 design and integration contract](docs/ADMIN_PORTAL.md). No operational database, authentication, production activation or marketing deployment changes.

@@ -10,7 +10,7 @@
     "dev": "pnpm --filter @proinspect/marketing dev",
     "build": "pnpm --filter @proinspect/marketing build",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs apps/onboarding/tests/*.test.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs apps/onboarding/tests/*.test.mjs apps/admin/tests/*.test.mjs",
     "test:marketing-v2": "playwright test --config playwright.marketing-v2.config.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "start": "pnpm --filter @proinspect/marketing start",
@@ -23,7 +23,10 @@
     "test:tenant": "node --test tests/tenant-portal.test.mjs tests/tenant-core.test.mjs tests/tenant-integrations.test.mjs",
     "test:tenant:browser": "playwright test --config playwright.tenant-portal.config.mjs",
     "start:tenant:staging": "node apps/tenant-portal/hosted.mjs",
-    "tenant:jobs:staging": "node apps/tenant-portal/job-runner.mjs"
+    "tenant:jobs:staging": "node apps/tenant-portal/job-runner.mjs",
+    "dev:admin": "APP_ENV=local PORT=8082 node apps/admin/server/index.mjs",
+    "test:admin": "node --check apps/admin/public/app.mjs && node --test apps/admin/tests/*.test.mjs",
+    "test:admin-browser": "playwright test --config playwright.admin.config.mjs"
   },
   "dependencies": {
     "jose": "6.2.18",
