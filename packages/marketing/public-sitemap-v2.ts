@@ -2492,6 +2492,8 @@ export const V2_LAUNCH_ALIASES = V2_ALIASES.filter(isLaunchPage);
 export const v2LaunchChildren = (ref:string) => V2_LAUNCH_PAGES.filter(p=>p.parent===ref);
 const archivedPaths = new Set(V2_PAGES.filter(p=>!isLaunchPage(p)).map(p=>p.path));
 export function isLaunchArchivedPath(pathname:string): boolean {
- const path=pathname.replace(/\\.data$/,'').replace(/\\/+$/,'')||'/';
- return archivedPaths.has(path) || /^\\/(?:commercial|construction|modular|subscriptions)(?:\\/|$)/.test(path) || /^\\/co-spaces\\/co-working(?:\\/|$)/.test(path) || path==='/sectors/commercial';
+ const raw=pathname.endsWith('.data')?pathname.slice(0,-5):pathname;
+ const path=raw.replace(/\/+$/,'')||'/';
+ const prefixes=['/commercial','/construction','/modular','/subscriptions','/co-spaces/co-working'];
+ return archivedPaths.has(path) || prefixes.some(prefix=>path===prefix||path.startsWith(prefix+'/')) || path==='/sectors/commercial';
 }
