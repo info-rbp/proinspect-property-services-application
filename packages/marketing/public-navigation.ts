@@ -1,14 +1,10 @@
 /** Public marketing navigation is editorial, never a permission grant. */
 export const PUBLIC_NAVIGATION = [
   { label: 'Residential', href: '/residential' },
-  { label: 'Commercial', href: '/commercial' },
   { label: 'Co-Spaces', href: '/co-spaces' },
   { label: 'Maintenance', href: '/maintenance' },
-  { label: 'Construction', href: '/construction' },
-  { label: 'Modular', href: '/modular' },
   { label: 'Tenants', href: '/tenants' },
   { label: 'Leasing', href: '/leasing' },
-  { label: 'Subscriptions', href: '/subscriptions' },
   { label: 'Information', href: '/information' },
   { label: 'Contact Us', href: '/contact' },
 ] as const;
@@ -16,7 +12,7 @@ export const PUBLIC_NAVIGATION = [
 /** A category can own descendant and legacy routes without claiming to be
  * the exact current page. Order explicit aliases before prefix matches. */
 const CATEGORY_ALIASES: readonly [string, readonly string[]][] = [
-  ['/subscriptions', ['/residential/subscriptions', '/subscription-terms']],
+  ['/residential', ['/residential/subscriptions']],
   ['/co-spaces', ['/co-living', '/student-living']],
   [
     '/leasing',
@@ -45,6 +41,7 @@ const CATEGORY_ALIASES: readonly [string, readonly string[]][] = [
       '/platform-terms',
       '/terms',
       '/booking-policy',
+      '/subscription-terms',
       '/service-scopes',
     ],
   ],
