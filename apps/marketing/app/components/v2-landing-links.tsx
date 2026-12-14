@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router';
-import { V2_PAGES, V2_PRIMARY, v2Children } from '../../../../packages/marketing/public-sitemap-v2';
+import { V2_LAUNCH_PAGES, V2_LAUNCH_PRIMARY, v2LaunchChildren } from '../../../../packages/marketing/public-sitemap-v2';
 import { editorialFor } from '../../../../packages/marketing/v2-editorial';
 import { ServiceSection, ServiceTiles } from './service-page';
 import type { ServiceIconName } from './service-page';
@@ -30,11 +30,11 @@ const descriptions:Record<string,string>={
  * original content and show their exact immediate children after it. */
 export function V2LandingLinks({placement}:{placement:'after-hero'|'after-content'}){
  const pathname=useLocation().pathname.replace(/\/+$/,'')||'/';
- const primary=V2_PRIMARY.find(p=>p.href===pathname);
+ const primary=V2_LAUNCH_PRIMARY.find(p=>p.href===pathname);
  if(placement==='after-hero'&&!primary||placement==='after-content'&&primary)return null;
- const page=primary??V2_PAGES.find(p=>p.mode==='existing'&&p.href===pathname&&v2Children(p.ref).length>0);
+ const page=primary??V2_LAUNCH_PAGES.find(p=>p.mode==='existing'&&p.href===pathname&&v2LaunchChildren(p.ref).length>0);
  if(!page)return null;
- const children=v2Children(page.ref);
+ const children=v2LaunchChildren(page.ref);
  if(!children.length)return null;
  return <div data-sitemap-section={page.ref}><ServiceSection id={'section-'+page.ref.replaceAll('.','-')} eyebrow={page.title} title={'Explore '+page.title} neutral>
  <ServiceTiles items={children.map(p=>({title:p.title,copy:editorialFor(p)?.lead??descriptions[p.ref]??('Find guidance about '+p.title.toLowerCase()+' and the relevant next steps.'),href:p.href,action:'Explore '+p.title,icon:icons[p.type]??'report'}))}/>

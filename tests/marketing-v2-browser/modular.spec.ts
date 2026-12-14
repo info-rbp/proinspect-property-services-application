@@ -4,6 +4,7 @@ import { VIKAL_MODEL_MEDIA, VIKAL_MEDIA_ASSETS } from '../../packages/marketing/
 import { V2_PAGES, v2Children } from '../../packages/marketing/public-sitemap-v2';
 
 test('Modular catalogue, model pages and Build to Rent render at mobile and desktop widths',async({page,request})=>{
+  test.skip(true,'Modular public pages are archived during the residential launch; retain the original acceptance test for reactivation.');
   test.setTimeout(180000);
   for(const p of V2_PAGES.filter(p=>p.ref.startsWith('7.')&&p.mode==='review')){
     const res=await request.get(p.path);

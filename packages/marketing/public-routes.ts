@@ -1,3 +1,4 @@
+import { isLaunchArchivedPath } from './public-sitemap-v2.ts';
 import { CANONICAL_ORIGIN } from './site-origin.ts';
 import { retiredPublicPath } from '../domain/residential-policy.ts';
 import { PUBLIC_LEGAL_APPROVAL, type PublicLegalKey } from './legal-drafts.ts';
@@ -19,7 +20,7 @@ export function isPublicSitePath(pathname: string): boolean {
 
 /** Never index the Worker preview alias or pages containing customer data. */
 export function shouldIndexPublicPage(pathname: string, requestOrigin: string, appEnv: string): boolean {
-  if (retiredPublicPath(pathname) || ['/co-spaces','/co-spaces/co-working','/modular','/subscriptions','/information'].includes(pathname) || pathname === '/student-living' || pathname === '/who-we-help') return false;
+  if (isLaunchArchivedPath(pathname) || retiredPublicPath(pathname) || ['/co-spaces','/co-spaces/co-working','/modular','/subscriptions','/information'].includes(pathname) || pathname === '/student-living' || pathname === '/who-we-help') return false;
   // Canonical sector redirects remain routable but must not be indexed as distinct pages.
   if (/^\/sectors\/(?:residential|commercial|strata-building)$/.test(pathname)) return false;
   // Do not publicly index unapproved leasing/visitor flows in V3.

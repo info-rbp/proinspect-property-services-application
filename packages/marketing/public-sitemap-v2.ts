@@ -2481,3 +2481,17 @@ export const V2_SECONDARY = Object.fromEntries(V2_PRIMARY.map(p=>[p.href,v2Child
 /** Alias paths preserve sitemap navigation without duplicating canonical pages. */
 export const V2_ALIASES = V2_PAGES.filter(p=>p.mode!=='review'&&p.path!==p.href&&p.path!=='/');
 export const v2EditorialPath = (path:string) => v2ReviewPath(path)||V2_ALIASES.some(p=>p.path===path);
+
+/** Reversible residential market launch. V2_PAGES and editorial records are the archive of record.
+ * This is public visibility only; it never authorises a booking, listing, application or payment. */
+const DEFERRED_REFS = ['3','6','7','10','4.3','4.4.2','4.5.2','4.6.2','9.1.2','9.1.4','9.1.5','9.4.2','11.2.2','11.2.5','11.2.6','11.2.9','11.3.2','11.3.5','11.3.6'] as const;
+export const isLaunchPage = (p: V2Page): boolean => !DEFERRED_REFS.some(ref => p.ref === ref || p.ref.startsWith(ref + '.'));
+export const V2_LAUNCH_PAGES = V2_PAGES.filter(isLaunchPage);
+export const V2_LAUNCH_PRIMARY = V2_PRIMARY.filter(isLaunchPage);
+export const V2_LAUNCH_ALIASES = V2_ALIASES.filter(isLaunchPage);
+export const v2LaunchChildren = (ref:string) => V2_LAUNCH_PAGES.filter(p=>p.parent===ref);
+const archivedPaths = new Set(V2_PAGES.filter(p=>!isLaunchPage(p)).map(p=>p.path));
+export function isLaunchArchivedPath(pathname:string): boolean {
+ const path=pathname.replace(/\\.data$/,'').replace(/\\/+$/,'')||'/';
+ return archivedPaths.has(path) || /^\\/(?:commercial|construction|modular|subscriptions)(?:\\/|$)/.test(path) || /^\\/co-spaces\\/co-working(?:\\/|$)/.test(path) || path==='/sectors/commercial';
+}

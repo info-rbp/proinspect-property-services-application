@@ -41,3 +41,13 @@ test('onboarding entry is staging only and forwards no arbitrary query data',()=
 });
 
 test('onboarding service deep links are allowlisted interest only',()=>{const target=new URL('https://onboarding-staging.example.com');assert.deepEqual(onboardingEntry('staging',target,'https://marketing.example.com/onboarding?sector=residential&service=routine-inspection&token=do-not-forward'),{status:302,location:'https://onboarding-staging.example.com/residential?service=routine-inspection'});assert.equal(onboardingEntry('staging',target,'https://marketing.example.com/onboarding?sector=commercial&service=routine-inspection').status,400);});
+
+import { V2_LAUNCH_PRIMARY, V2_LAUNCH_PAGES, v2LaunchChildren, isLaunchArchivedPath } from '../packages/marketing/public-sitemap-v2.ts';
+test('residential launch preserves the full archive but exposes only six primary sections',()=>{
+ assert.deepEqual(V2_LAUNCH_PRIMARY.map(p=>p.title),['Residential','Co-Spaces','Maintenance','Tenants','Leasing','Information']);
+ assert.equal(V2_PAGES.length,271);
+ for(const path of ['/commercial','/construction','/modular/modular-designs','/subscriptions','/co-spaces/co-working','/co-spaces/onboarding-process/co-working-onboarding-process','/information/help-centre/commercial-help-centre'])assert.ok(isLaunchArchivedPath(path),path);
+ for(const path of ['/residential','/residential/subscriptions','/co-living','/co-spaces/co-living','/leasing','/maintenance','/tenants','/information','/subscription-terms','/commercial-application/recover','/account'])assert.ok(!isLaunchArchivedPath(path),path);
+ assert.ok(v2LaunchChildren('4').every(p=>p.ref!=='4.3'));
+ assert.ok(V2_LAUNCH_PAGES.every(p=>!isLaunchArchivedPath(p.path)));
+});
